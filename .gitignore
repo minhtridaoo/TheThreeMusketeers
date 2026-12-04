@@ -11,12 +11,13 @@ __pycache__/
 .claude/
 .vscode/
 
-# backup files
+# backup files (local only)
 *.bak
 *.bak_*
+_archive/
 
-# Kaggle result archives > 100MB (GitHub limit)
-kaggle/results/sqe_p4_*.zip
+# Kaggle: track code + hướng dẫn, bỏ bundle/kết quả zip (tạo lại bằng build_*.py)
+kaggle/**/*.zip
 
 # Upstream organizer repo (own .git, shared-task data)
 StereoQueerEval_SemEval-2027/
