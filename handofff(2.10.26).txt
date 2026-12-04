@@ -1,0 +1,21 @@
+Mình đã làm xong file EDA. Notebook chạy từ đầu đến cuối không lỗi, kết quả đã lưu sẵn trong file, mở ra là xem được ngay.
+
+Vị trí: C:\Users\Public\Documents\NĂM 3\NLP\SemEval2027_Task8\
+- notebooks/01_dataset_audit_eda.ipynb: notebook chính, 13 mục theo đúng handoff của bạn bạn. Có bảng, 8 biểu đồ, lời diễn giải tiếng Việt, và phần kết luận trả lời 6 câu hỏi của handoff.
+- data/splits/folds_en.csv: cách chia train/validation mà mọi notebook sau nên dùng chung.
+- outputs/eda/en_reading_sample.csv: 90 mẫu để cả nhóm đọc tay (15 mẫu cho mỗi tổ hợp nhãn A×B), có sẵn cột ghi chú. Mở được bằng Excel.
+- docs/Guidelines_for_Participants_v1.pdf: guideline chính thức. Ban tổ chức đã xoá file này khỏi repo, mình lấy lại từ lịch sử git.
+
+Những phát hiện quan trọng nhất:
+1. Không được chia train/validation ngẫu nhiên. Guideline ghi rõ test lấy từ các video khác với train, mà nhãn lại phụ thuộc khá mạnh vào video. Chỉ cần đoán theo nhãn phổ biến của các comment khác cùng video đã được macro-F1 0,62 (A) và 0,49 (B). Mức sàn khi luôn đoán lớp nhiều nhất chỉ là 0,36 và 0,21. Vì vậy mình chia 5 fold theo video, giữ tỉ lệ nhãn đều giữa các fold. Thử nhanh bằng TF-IDF thì chia ngẫu nhiên thổi điểm lên 0,01–0,06.
+2. Dữ liệu rất sạch: không thiếu giá trị, không có nhãn sai, quy tắc "B = no thì target = none" đúng 100%. Lệch nhãn ở mức nhẹ: A là 56/44, B là 47/26/27.
+3. Phần khó nhất là phân biệt implicit với explicit. Về mặt từ vựng hai lớp này gần như không tách được. Có những câu gần như giống hệt nhau (ví dụ "That's a man") nhưng bị gán hai nhãn khác nhau tuỳ video. Thêm nữa, 77% comment implicit không hề nhắc tới nhóm bị nhắm.
+4. Context có ích nhưng phải đưa vào cẩn thận. Nối thẳng description vào comment làm điểm TF-IDF giảm khoảng 0,05, và làm 30–53% comment bị cắt ở độ dài 128 token. Nên dùng dạng cặp câu (comment, title) với max_length 128.
+
+Hai điểm mình góp ý thêm cho handoff:
+- Vì nhóm chỉ làm tiếng Anh, baseline transformer nên dùng roberta-base hoặc deberta-v3-base thay cho XLM-R. Các mục Persian và mô hình đa ngôn ngữ có thể bỏ qua.
+- Theo guideline, Subtask C chỉ được chấm trên những mẫu thật sự là hate speech. Vì vậy luật "B = no thì C = none" không ảnh hưởng điểm C chính thức.
+
+⚠️ Lưu ý khi mở notebook: máy bạn đang bật Windows Controlled Folder Access. Nó chặn Python 3.13 (kernel Jupyter mặc định) ghi file vào Documents, và bản 3.13 cũng chưa cài transformers. Hãy chọn kernel Python 3.14 (C:\Python314\python.exe). Chi tiết mình đã ghi trong README.md.
+
+Bước tiếp theo theo handoff là Notebook 02 (majority + TF-IDF + Logistic Regression trên các fold vừa tạo). Bạn muốn mình làm luôn không?

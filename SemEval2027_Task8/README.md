@@ -1,6 +1,9 @@
 # SemEval-2027 Task 8 (StereoQueerEval) – Subtask A + B, English
 
-**Tiến độ kiểm chứng 20/10/2026: P0–P4 hoàn thành, chuyển P5 báo cáo/bàn giao.**
+**Tiến độ 04/12/2026: P0–P4 và phần lớn nâng cấp P6–P8 xong; diễn tập 2 xong và **recipe đã đóng băng 04/12** (giữ stacking A, giữ bias B); còn hoàn thiện báo cáo P5. BTC phát test 10/01/2027.**
+Trạng thái hiện hành luôn ở [handoff](../HANDOFF_CS221.md) mục 0 và [ROADMAP](ROADMAP.md) mục 1; **việc chưa làm: mục "CHÚ Ý — VIỆC CHƯA LÀM" đầu handoff**. Dòng dưới là ghi chép 20/10.
+
+*20/10/2026: P0–P4 hoàn thành, chuyển P5 báo cáo/bàn giao.*
 Đã kiểm chứng smoke/dryrun/final Kaggle, có 7 checkpoint final train toàn EN; trọng số đầy đủ giữ trong `../kaggle/results/sqe_p4_final.zip`.
 Xem [ROADMAP duy nhất](ROADMAP.md), [handoff](../HANDOFF_CS221.md), [worklog](../WORKLOG_CS221.md) và [kiểm chứng P4](outputs/audit/2026-10-20-p4-results/P4_REVIEW.md).
 Điểm P3 là development CV; dryrun chỉ kiểm tra pipeline, chưa có test độc lập/nộp BTC. Nội dung cấu trúc EDA ban đầu bên dưới chỉ mô tả một phần dự án.

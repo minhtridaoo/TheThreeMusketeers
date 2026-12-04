@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-04",
+ "method": "notebook 04 cell 4 (roberta-base tokenizer, sqe.data.build_inputs, truncation=True như train.encode); tính lại bằng venv sqe, HF offline",
+ "results": {
+  "C0 comment@128": {
+   "pct_comment_truncated": 4.5,
+   "pct_comment_lost": 0.0,
+   "pct_comment_tokens_kept": 90.6
+  },
+  "C1 pair_title@128": {
+   "pct_comment_truncated": 5.9,
+   "pct_comment_lost": 0.0,
+   "pct_comment_tokens_kept": 88.5
+  },
+  "C2 pair_title_desc@256": {
+   "pct_comment_truncated": 2.7,
+   "pct_comment_lost": 0.0,
+   "pct_comment_tokens_kept": 93.3
+  },
+  "C3 concat_tdc@256": {
+   "pct_comment_truncated": 13.6,
+   "pct_comment_lost": 8.2,
+   "pct_comment_tokens_kept": 82.3
+  }
+ },
+ "conclusion": "Khớp tuyệt đối notebook 04 → số chuẩn cho báo cáo. eda_summary.json (truncation_en_roberta) dùng cách đếm xấp xỉ khác (cặp câu không dùng truncation longest_first của tokenizer) nên lệch nhẹ; 5,9% của C1 là % comment bị cắt, không phải % title."
+}

@@ -1,5 +1,5 @@
 # Roadmap và pipeline — CS221 / StereoQueerEval
-**Một tài liệu kế hoạch duy nhất — cập nhật 20/10/2026 sau khi kiểm chứng P4 smoke/dryrun/final từ Kaggle; 26/10/2026 thêm kế hoạch nâng cấp P6–P10 và kết quả P7/P8 ([mục 6.1](#nang-cap)).**
+**Một tài liệu kế hoạch duy nhất — cập nhật 20/10/2026 sau khi kiểm chứng P4 smoke/dryrun/final từ Kaggle; 26/10/2026 thêm kế hoạch nâng cấp P6–P10 và kết quả P7/P8 ([mục 6.1](#nang-cap)); 04/12/2026 cập nhật tiến độ và lịch BTC đã xác minh.**
 Phạm vi: **Subtask A + B, English**.
 [Handoff](../HANDOFF_CS221.md) là bản bàn giao trạng thái; [worklog](../WORKLOG_CS221.md) là lịch sử công việc.
 Nội dung PIPELINE.md đã được gộp vào file này.
@@ -18,16 +18,20 @@ Nội dung PIPELINE.md đã được gộp vào file này.
 | Đọc lỗi và viết kết luận — P2 | **Xong:** user đọc 30/30; đã kiểm tra nguồn, tổng hợp 8 ví dụ, đối chiếu 7 mẫu Qwen và viết kết luận riêng |
 | Chọn lại hệ thống cuối — P3 | **Xong 18/10; chạy lại 26/10 có DeBERTa:** A **giữ** greedy+bias 0,7460 (bản mới chỉ +0,0011, 2/5); B **đổi** sang top-3+bias có DeBERTa **0,6159** (+0,0084, 5/5). Recipe trộn A cũ + B mới đã ghi vào `recipe.json` |
 | Lưu/nạp model và đóng gói suy luận — P4 | **Xong:** smoke/dryrun/final trên T4; 7 checkpoint/lượt, offline reload đạt; dryrun 599 ID/task, final train 2.989 mẫu |
-| Báo cáo môn và nộp cuộc thi — P5 | Chưa xong; lịch/hạn môn cần xác nhận |
-| Nâng cấp cho vòng test BTC — P6–P10 | **27/10:** ✅ P7 · ✅ P3 lại · ✅ P8 · ✅ P8.2a (A = stacking) · ✅ P6.1/P6.2 · ✅ **P8.2b diễn tập 1 trên Kaggle: quy trình chạy trọn (164 phút), A 0,7458 / B 0,6365 trên fold 0** · ⚠️ phát hiện lệch phân phối stacker/bias → đã sửa (áp theo fold) · ⏳ **diễn tập 2 (v2) – chờ user chạy** rồi quyết định A/B theo quy tắc đặt trước ([mục 6.1](#nang-cap)) |
+| Báo cáo môn và nộp cuộc thi — P5 | **04/12: có bản nháp** [`report/BAO_CAO_P5_NHAP.md`](report/BAO_CAO_P5_NHAP.md) – nội dung kỹ thuật xong (diễn tập 2, tóm tắt Việt/Anh, tham khảo, hình pipeline, hình lỗi theo recipe cuối, bảng đã đồng bộ 04/12); còn 5 chỗ `[CẦN BỔ SUNG]` (giảng viên, quy cách môn, che từ, quy cách Codabench, bài tổng quan task) + chuyển định dạng/slide; trễ khoảng 4 tuần so với kế hoạch (hẹn 09/11). **Hạn nộp báo cáo môn 23/01/2027**; BTC phát test 10/01/2027 (việc riêng) |
+| Nâng cấp cho vòng test BTC — P6–P10 | **27/10:** ✅ P7 · ✅ P3 lại · ✅ P8 · ✅ P8.2a (A = stacking) · ✅ P6.1/P6.2 · ✅ **P8.2b diễn tập 1 trên Kaggle: quy trình chạy trọn (164 phút), A 0,7458 / B 0,6365 trên fold 0** · ⚠️ phát hiện lệch phân phối stacker/bias → đã sửa (áp theo fold) · ✅ **diễn tập 2 (v2, 04/12): A 0,7474 / B 0,6317** · ✅ quyết định theo quy tắc: giữ stacking A, giữ bias B · ✅ **recipe đóng băng 04/12** ([mục 6.1](#nang-cap)) |
 
-**Đánh giá tốc độ:** so với lịch gốc, phần chạy thí nghiệm đang đi trước.
+> ⚠️ **Danh sách việc chưa làm (04/12/2026)** – báo cáo môn (hạn 23/01/2027), thi SemEval (test 10/01, nộp trước 31/01), tuỳ chọn: xem mục **"CHÚ Ý — VIỆC CHƯA LÀM"** ở đầu [HANDOFF](../HANDOFF_CS221.md).
+
+**Cập nhật 04/12/2026:** từ 27/10 đến sáng 04/12 không có tiến triển mới; khoảng đi trước lịch trước đây đã hết. Chiều 04/12: user bắt đầu chạy diễn tập 2; Claude làm song song – sửa đường dẫn script nhập, viết `scripts/p82_decide_freeze.py` (P8.2c, 50/50 test), nháp P5, checklist nộp (mục 9). Tối 04/12: đã nhập diễn tập 2, áp quy tắc (giữ stacking A, giữ bias B) và **đóng băng recipe**. Còn: hoàn thiện P5, xem starting kit Codabench, chạy test ngày 10/01/2027.
+
+**Đánh giá tốc độ:** so với lịch gốc, phần chạy thí nghiệm đang đi trước. *(đánh giá cũ, trước 27/10)*
 Lịch gốc dành 12–25/10 cho bước 2–3, 26/10–08/11 cho context và 09–22/11 cho multi-task/LLM;
 artifact hiện có cho thấy các lượt này đã chạy trong 11–14/10 và được rà soát/sửa kết quả ngày 18/10.
 Đến 20/10, cả ba lượt P4 đã tải về và kiểm chứng, gồm bộ checkpoint toàn dữ liệu.
 Đây là so sánh mốc công việc, không có nghĩa đã hoàn thành báo cáo hoặc hệ thống nộp bài.
 
-**Chưa thể kết luận dư hay thiếu thời gian theo hạn môn**, vì ngày nộp chưa được xác nhận.
+**Hạn môn (user báo 04/12/2026): nộp báo cáo CS221 ngày 23/01/2027** (báo cáo + thuyết trình, tách khỏi việc thi SemEval). Phần thí nghiệm đã xong (recipe đóng băng 04/12), còn khoảng 7 tuần cho báo cáo và slide. Gợi ý: chốt báo cáo trước 10/01 (vì 10–31/01 dành cho chạy test BTC), slide trước ~18/01.
 Không dùng “8/8 notebook” làm phần trăm hoàn thành đồ án.
 Điểm cần tập trung lúc này là đưa kết luận P2/P3 và bằng chứng P4 vào báo cáo, chuẩn bị bàn giao;
 chưa cần thêm model hay chạy lại toàn bộ 01–08.
@@ -46,47 +50,65 @@ Input là comment YouTube, có thể kèm tiêu đề và mô tả video.
 
 Sản phẩm: thí nghiệm có thể kiểm chứng, bảng kết quả đúng phạm vi đánh giá, phân tích lỗi,
 recipe có lý do lựa chọn, model/tokenizer/config có thể nạp lại, TSV dự đoán hợp lệ và báo cáo.
-Hạn nộp môn **chưa xác nhận**. Lịch BTC ghi ở phần cuối là thông tin cũ, cần kiểm tra trước lúc nộp.
+Hạn nộp báo cáo môn: **23/01/2027** (user báo 04/12/2026). Lịch BTC đã xác minh ở mục 9.
 
 <a id="pipeline"></a>
 ## 3. Pipeline từ dữ liệu đến hệ thống
 ```mermaid
 flowchart TD
-    D["Dữ liệu EN và guideline"] --> E["01: audit, EDA, chia fold theo video"]
-    E --> B["02: random / majority / TF-IDF"]
-    E --> T["03: RoBERTa comment"]
-    T --> C["04: context và encoder"]
-    C --> M["05: single / multi-task / class weight / bias"]
-    E --> L["06: Qwen zero/few-shot, fold 0"]
-    B --> V["P0/P1: kiểm tra OOF và sửa bảng kết quả - ĐÃ XONG"]
-    T --> V
-    C --> V
+    classDef done fill:#d8f0dc,stroke:#2e7d32,color:#1b3d1f
+    classDef now fill:#ffe0b2,stroke:#e65100,stroke-width:3px,color:#4a2000
+    classDef todo fill:#eeeeee,stroke:#9e9e9e,color:#424242
+    classDef late fill:#ffcdd2,stroke:#c62828,stroke-width:2px,color:#5c0000
+
+    subgraph G1["Giai đoạn 1 – Thí nghiệm (11–14/10)"]
+        D["01: audit, EDA, 5 fold theo video<br/>2.989 mẫu EN"] --> B["02: TF-IDF / baseline"]
+        D --> T["03: RoBERTa comment"]
+        T --> C["04: context + encoder"]
+        C --> M["05: multi-task / class weight / bias"]
+        D --> L["06: Qwen zero/few-shot (fold 0)"]
+    end
+
+    subgraph G2["Giai đoạn 2 – Làm sạch và chọn hệ thống (18–20/10)"]
+        V["P0/P1: kiểm tra OOF, sửa bảng"] --> X["P2 / 07: đọc lỗi 30/30"]
+        V --> S["P3 / 08: chọn recipe từ OOF"]
+        S --> F["P4: checkpoint final, Kaggle T4"]
+    end
+
+    subgraph G3["Giai đoạn 3 – Nâng cấp cho vòng test (26–27/10)"]
+        P7["P7: DeBERTa 5 fold<br/>A 0,740 / B 0,604"] --> S2["Chạy lại P3<br/>B = top-3+bias 0,616"]
+        S2 --> P8["P8: stack_A 0,759 → nhận"]
+        P8 --> P82a["P8.2a: recipe A = stacking"]
+        P82a --> P6["P6.1 predict_test.py<br/>P6.2 testtime.py"]
+        P6 --> R1["Diễn tập 1 (Kaggle, 164 phút)<br/>A 0,746 / B 0,637"]
+        R1 --> V2["Sửa v2: áp stacker/bias theo fold<br/>bundle sqe_p82_v2"]
+    end
+
+    B --> V
     M --> V
-    V --> X["P2 / 07: đọc lỗi, tổng hợp kết luận - ĐÃ XONG"]
-    V --> S["P3 / 08: chọn hệ thống từ OOF sạch - ĐÃ XONG"]
-    L --> R["Bảng đối chiếu riêng trên cùng 599 mẫu"]
-    X --> W["P5: báo cáo có dẫn chứng và giới hạn - TIẾP THEO"]
-    R --> W
-    S --> W
-    S --> F["P4: lưu/nạp checkpoint, train toàn EN - ĐÃ XONG"]
-    F --> Q["Dryrun: 599 ID/task, offline reload - ĐÃ XONG"]
-    F --> W
-    Q --> U["Test chính thức và nộp A/B khi có"]
-    C -.-> P7["P7: DeBERTa 5 fold A 0,740 / B 0,604 - ĐÃ XONG 26/10"]
-    P7 -.-> S2["Chạy lại P3: A giữ cũ, B mới 0,616 - ĐÃ XONG 26/10"]
-    M -.-> P8["P8: A→B bác; stack_A nhận 0,759 - ĐÃ XONG 26/10"]
-    P8 -.-> S2
-    S -.-> S2
-    P8 -.-> P82["P8.2: recipe A = stacking; P6.1/P6.2 code xong - ĐÃ XONG 26/10; diễn tập Kaggle - CHỜ"]
-    P82 -.-> FZ
-    S2 -.-> FZ["Đóng băng recipe ~20/12 - KẾ HOẠCH"]
-    F -.-> P61["P6.1: predict_test.py - KẾ HOẠCH"]
-    FZ -.-> P62["P6.2: trung bình 5 model fold khi có test - KẾ HOẠCH"]
-    P61 -.-> U
-    P62 -.-> U
+    L -.->|"bảng đối chiếu riêng"| X
+    F --> P7
+    V2 --> R2["Diễn tập 2 (v2) – 04/12<br/>A 0,7474 / B 0,6317"]
+    R2 --> QD["P8.2c: quy tắc đặt trước<br/>giữ stacking A, giữ bias B"]
+    QD --> FZ["Recipe ĐÃ ĐÓNG BĂNG 04/12"]
+    FZ --> TS["10/01/2027: BTC phát test<br/>chạy P6.2 trên Kaggle → predict_test.py"]
+    FZ --> CK["Xem starting kit Codabench<br/>nhãn B, header, số lượt nộp"]
+    CK --> TS
+    TS --> NP["Nộp A/B lên Codabench ≤ 31/01/2027"]
+    NP --> SP["System paper 02/2027"]
+
+    X --> P5["⭐ BẠN ĐANG Ở ĐÂY<br/>P5: hoàn thiện báo cáo môn CS221<br/>đã có nháp, mục 7.3 đã điền"]
+    S --> P5
+    FZ --> P5
+
+    class D,B,T,C,M,L,V,X,S,F,P7,S2,P8,P82a,P6,R1,V2,R2,QD,FZ done
+    class P5 now
+    class CK,TS,NP,SP todo
 ```
 
-Đường nét đứt là kế hoạch nâng cấp P6–P10 (chi tiết ở [mục 6.1](#nang-cap)), chưa thực hiện.
+Màu: xanh = đã xong · cam = vị trí hiện tại · xám = còn phải làm · đỏ = đang trễ (cập nhật 04/12/2026).
+
+Chi tiết các mốc nâng cấp P6–P10 ở [mục 6.1](#nang-cap).
 Qwen hiện chỉ có nhãn trên fold 0; không đưa vào ensemble xác suất của notebook 08.
 Few-shot lấy ví dụ từ fold 1–4, không trùng ID/video của tập đang chấm.
 
@@ -292,6 +314,17 @@ B mới đánh đổi: F1 no 0,739 → 0,751, explicit 0,620 → 0,654, **implic
 - **B:** giữ bias nếu điểm held-out có bias (theo fold) ≥ `ensemble_no_bias` − 0,01; nếu không → bỏ bias (OOF 5 fold không bias 0,6145, có bias 0,6159).
 - Khoảng −0,01 là vì 1 fold có nhiễu ±0,02 và bằng chứng OOF 5 fold nghiêng nhẹ về phương án có tham số. Sau quyết định này → **đóng băng recipe**.
 
+#### Kết quả ngày 04/12 – diễn tập P8.2b lần 2 (v2) và đóng băng recipe
+| Fold 0 held-out (Tesla T4, 158,3 phút) | A | B |
+|---|---|---|
+| **Hệ thống nộp v2 (áp theo fold)** | **0,7474** | **0,6317** |
+| Cách cũ (`mean_then_*`) | 0,7474 | 0,6365 |
+| Trung bình đều / không bias | 0,7545 | 0,6402 |
+| OOF recipe cùng fold 0 (mốc) | 0,7523 | 0,6322 |
+- Chênh so với phương án đơn giản: A −0,0071, B −0,0085, đều trong ngưỡng −0,01 → **giữ stacking A, giữ bias B** (`scripts/p82_decide_freeze.py`). Recipe không đổi, thêm khối `freeze` vào `recipe.json`. **Đóng băng 04/12/2026.**
+- Giới hạn: ở cả hai lượt diễn tập, phương án có tham số học thua trung bình đều trên fold 0 (A −0,0137 / −0,0071; B −0,0037 / −0,0085); OOF 5 fold nghiêng ngược lại. Không đảo quyết định sau khi thấy kết quả.
+- Bundle `../kaggle/sqe_p82_v2_bundle.zip` dùng được cho test (recipe A/B giống hệt; chỉ thiếu khối `freeze`).
+
 **Quy tắc chấp nhận một cải tiến:** giữ nguyên quy tắc P3 (chọn ngoài fold đang chấm, gain ≥ 0,005 so với single tốt nhất, xem F1 từng lớp và số fold thắng). Mỗi thay đổi đo riêng lẻ, mỗi lần một thay đổi. Không dùng điểm dryrun hay probe để chọn.
 
 ## 7. Điều kiện hợp lệ và cách lưu kết quả
@@ -332,7 +365,20 @@ B mới đánh đổi: F1 no 0,739 → 0,751, explicit 0,620 → 0,654, **implic
   Sao lưu trước nếu cần sửa/đóng gói lại.
 
 ## 9. Lịch và phạm vi nộp
-Hạn môn chưa xác nhận. Tài liệu BTC đang lưu mô tả test EN 743 mẫu từ video khác, dự kiến tháng 01/2027;
+**Đã xác minh 04/12/2026** (thông báo chính thức trên Corpora list 08/10/2026; https://stereoqueereval.github.io/): test + bắt đầu đánh giá **10/01/2027**, kết thúc **31/01/2027**; system paper 02/2027; camera-ready 04/2027; workshop **08/2027** (cùng ACL 2027, Kyoto). Trang Important Dates (xem 04/12): **Codabench đã mở 27/10/2026** sau sự cố server; test gồm EN + IT + NL + FA.
+
+**Checklist định dạng nộp (đối chiếu guideline v1 mục 5–7 ngày 04/12):**
+- ✅ Mỗi dòng `StereoQueerEval_id<TAB>nhãn`, không header, không kèm văn bản, ID đúng thứ tự file test – khớp `src/sqe/submission.py` (`HEADER = False`) và file diễn tập `outputs/p82_rehearsal/A.tsv`, `B.tsv`.
+- ✅ Nhãn A: `yes` / `no`; nhãn B: `no` / `yes_implicit` / `yes_explicit` (guideline mục 5.2).
+- ⚠️ Guideline mục 7.2 gọi lớp B là `non_hateful` / `hateful_implicit` / `hateful_explicit` – mâu thuẫn với mục 5.2. Phải xem file mẫu (starting kit) trên trang Codabench của Subtask B trước khi nộp.
+- ⏳ Chưa rõ: tên file, có cần nén zip, có cần header, số lượt nộp tối đa mỗi subtask (guideline: BTC báo trước kỳ đánh giá), cách lọc theo ngôn ngữ (chỉ nộp EN). Kiểm tra trên Codabench + Google Group.
+- ⏳ Nộp thử một file đúng định dạng lên Codabench (nếu trang cho nộp ở pha dev) trước 10/01 để chắc chắn bộ chấm nhận.
+**Nhắc việc thi SemEval (tách khỏi báo cáo môn, làm khi tới lúc):**
+1. Trước 10/01/2027: mở trang Codabench Subtask A/B, đọc starting kit – tên nhãn B (guideline 5.2 `yes_*` vs 7.2 `hateful_*`), header, tên file/zip, số lượt nộp, cách chọn ngôn ngữ EN. Nộp thử nếu trang cho phép.
+2. 10/01/2027: tải test EN → Kaggle T4, bundle `kaggle/sqe_p82_v2_bundle.zip`, `scripts/predict_test.py --test <file>` (train 5 fold toàn bộ dữ liệu, ước ~3 giờ) → mang `A.tsv`, `B.tsv` về cho Claude kiểm tra định dạng → nộp **trước 31/01/2027**. Không đổi recipe (đã đóng băng).
+3. 02/2027: system paper (dùng lại báo cáo P5 + English abstract); camera-ready 04/2027; workshop 08/2027.
+
+Hạn môn: 23/01/2027 (trùng kỳ thi BTC, nên báo cáo môn không phụ thuộc điểm test). Tài liệu BTC đang lưu mô tả test EN 743 mẫu từ video khác, dự kiến tháng 01/2027;
 kế hoạch cũ ghi đánh giá 10–31/01/2027 và system paper 02/2027. **Chưa xác minh lại các mốc này trong phiên 20/10.**
 **26/10 (user báo):** Codabench đang lỗi server, không ai truy cập được; BTC đã thông báo về sự cố, nên chưa cần lo chậm. Kiểm tra lại khi BTC báo đã khắc phục.
 Trước khi nộp phải kiểm tra nguồn chính thức, quy cách header/tên file và giới hạn lượt nộp.

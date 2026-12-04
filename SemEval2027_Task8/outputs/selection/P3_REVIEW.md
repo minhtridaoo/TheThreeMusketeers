@@ -1,5 +1,7 @@
 # P3 — Chọn hệ thống cuối từ OOF đã lưu
 
+> **Đọc trước (04/12/2026):** phần thân bên dưới là bản kiểm chứng ngày **18/10/2026** và giữ nguyên để truy vết – các con số trong đó **không còn là recipe hiện hành**. Recipe cuối đã **đóng băng 04/12/2026**: A = stacking hồi quy logistic trên 10 mô hình (OOF 0,7587 ± 0,0073; P8.2a), B = top-3 mean + bias với `deberta_p7_comment`, `mt_twhate_comment`, `mtcw_twhate_comment`, bias [0; 0,2; 0,5] (OOF 0,6159 ± 0,0170; P3 chạy lại 26/10). Số hiện hành: `outputs/submissions/recipe.json` (khối `freeze`), `outputs/results/p3_strategies.csv` (B), `outputs/results/summary_table.csv`; hình lỗi mới: `outputs/error_analysis/p3/cb5eac3ee1b2/`.
+
 > **Cập nhật 26/10/2026 (sau P7):** P3 được chạy lại với thêm ứng viên DeBERTa. **A giữ nguyên** recipe mô tả dưới đây (bản mới chỉ +0,0011, thắng 2/5). **B đổi** sang top-3 mean + bias gồm `deberta_p7_comment`, `mt_twhate_comment`, `mtcw_twhate_comment`: **0,6159** (+0,0084, 5/5). Phần dưới mô tả lượt 18/10; số liệu B hiện hành xem ROADMAP mục 6.1 và `outputs/audit/2026-10-26-p3-rerun/`.
 
 Kiểm chứng ngày **18/10/2026**. Scope A/B English. **P3 phần kỹ thuật đã hoàn thành**, chưa train mới, chưa lưu checkpoint hoặc nộp test. P4 là bước tiếp theo.

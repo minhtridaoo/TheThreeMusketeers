@@ -1,0 +1,98 @@
+{
+ "minutes": {
+  "deberta_p7_comment@A": 15.65,
+  "mt_twhate_comment@AB": 13.31,
+  "mtcw_twhate_comment@AB": 13.2,
+  "roberta_comment@A": 13.29,
+  "roberta_concat_tdc@A": 29.92,
+  "roberta_pair_title@A": 14.01,
+  "roberta_pair_title_desc@A": 29.95,
+  "tfidf_comment@A": 0.13,
+  "tfidf_comment_title@A": 0.15,
+  "twhate_comment@A": 13.19,
+  "deberta_p7_comment@B": 15.37
+ },
+ "components_fresh_oof": {
+  "deberta_p7_comment/A": 0.7386,
+  "mt_twhate_comment/A": 0.7276,
+  "mtcw_twhate_comment/A": 0.7254,
+  "roberta_comment/A": 0.7087,
+  "roberta_concat_tdc/A": 0.6928,
+  "roberta_pair_title/A": 0.7173,
+  "roberta_pair_title_desc/A": 0.7148,
+  "tfidf_comment/A": 0.6811,
+  "tfidf_comment_title/A": 0.6728,
+  "twhate_comment/A": 0.7192,
+  "deberta_p7_comment/B": 0.575,
+  "mt_twhate_comment/B": 0.5657,
+  "mtcw_twhate_comment/B": 0.5724
+ },
+ "system_fresh_oof": {
+  "A": {
+   "strategy": "stacking (logistic regression)",
+   "macro_f1": 0.7572,
+   "std": 0.012,
+   "bias_refit": null
+  },
+  "B": {
+   "strategy": "top-3 mean + bias",
+   "macro_f1": 0.5789,
+   "std": 0.018,
+   "bias_refit": [
+    0.0,
+    0.6,
+    0.4
+   ]
+  }
+ },
+ "apply_mode": "per_fold",
+ "label_distribution": {
+  "A": {
+   "yes": 0.5092,
+   "no": 0.4908
+  },
+  "B": {
+   "no": 0.4124,
+   "yes_explicit": 0.3155,
+   "yes_implicit": 0.2721
+  }
+ },
+ "pseudo_test_scores": {
+  "A": {
+   "macro_f1": 0.7474,
+   "f1_no": 0.7592,
+   "f1_yes": 0.7356
+  },
+  "B": {
+   "macro_f1": 0.6317,
+   "f1_no": 0.7486,
+   "f1_yes_implicit": 0.4969,
+   "f1_yes_explicit": 0.6496
+  }
+ },
+ "pseudo_test_variants": {
+  "A": {
+   "mean_components": 0.7545,
+   "mean_then_stack": 0.7474
+  },
+  "B": {
+   "mean_components": 0.6402,
+   "mean_then_bias": 0.6365,
+   "ensemble_no_bias": 0.6402
+  }
+ },
+ "mode": "pseudo_fold0",
+ "precision": "auto",
+ "minutes_total": 158.3,
+ "n_train": 2390,
+ "n_test": 599,
+ "recipe_strategy": {
+  "A": "stacking (logistic regression)",
+  "B": "top-3 mean + bias"
+ },
+ "environment": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "gpu": "Tesla T4"
+ }
+}
