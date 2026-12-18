@@ -1,0 +1,110 @@
+\chapter{Phân tích lỗi}\label{chap:loi}
+
+\section{Thiết kế phân tích}
+\begin{itemize}
+  \item \textbf{Định lượng:} ma trận nhầm lẫn của OOF hệ thống cuối trên toàn bộ 2.989 mẫu (mục~\ref{sec:loi-ma-tran}) và macro-F1 theo độ dài bình luận (mục~\ref{sec:loi-dodai}).
+  \item \textbf{Định tính:} 30 mẫu lỗi Subtask~B của mô hình đa nhiệm Twitter-RoBERTa-hate (chỉ đọc bình luận, max\_length 128, không cw/bias), chia đều ba nhóm, mỗi nhóm 10 mẫu: \emph{báo nhầm thù ghét} (no $\rightarrow$ hate), \emph{bỏ sót thù ghét} (hate $\rightarrow$ no) và \emph{nhầm implicit $\leftrightarrow$ explicit}.
+  \item Người phân tích ghi chú từng mẫu; cả 30/30 ghi chú được đối chiếu lại với tệp TSV gốc, tệp chia fold và OOF, không phát hiện sai lệch. Ghi chú dùng cách viết “mô hình dự đoán X ở câu có dấu hiệu Y” cho điều quan sát được; nguyên nhân chỉ được ghi dưới dạng giả thuyết.
+  \item Mẫu được chọn cân bằng theo nhóm lỗi, nên \textbf{không phản ánh tỷ lệ lỗi trên toàn tập}.
+\end{itemize}
+
+\section{Ma trận nhầm lẫn của hệ thống cuối}\label{sec:loi-ma-tran}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{confusion_recipe_B.png}
+\caption{Ma trận nhầm lẫn OOF của hệ thống cuối: Subtask A (stacking, trái), Subtask B theo số lượng (giữa) và chuẩn hoá theo hàng (phải).}\label{fig:loi-cm}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Ma trận nhầm lẫn OOF của hệ thống B (hàng: nhãn vàng; cột: dự đoán).}\label{tab:loi-cm}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Vàng $\backslash$ Dự đoán & \lb{no} & \lb{yes_implicit} & \lb{yes_explicit} & Tổng \\
+\midrule
+\lb{no} & \textbf{1.034} & 214 & 159 & 1.407 \\
+\lb{yes_implicit} & 228 & \textbf{320} & 224 & 772 \\
+\lb{yes_explicit} & 86 & 142 & \textbf{582} & 810 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Subtask A} (Hình~\ref{fig:loi-cm}, trái): 1.271/1.663 mẫu \lb{no} và 1.003/1.326 mẫu \lb{yes} được đoán đúng; số báo nhầm (392) và bỏ sót (323) khá cân bằng.
+
+\textbf{Subtask B} (Bảng~\ref{tab:loi-cm}):
+\begin{itemize}
+  \item Chỉ 320/772 mẫu implicit (41\%) được đoán đúng. Số mẫu implicit bị đoán \lb{no} (228) và bị đoán explicit (224) gần bằng nhau: lớp implicit \emph{nằm giữa} và bị lẫn về cả hai phía.
+  \item Lỗi giữa hai cực ít hơn nhiều: chỉ 86 mẫu explicit bị đoán \lb{no}. Hệ thống phân biệt tốt “có/không thù ghét rõ ràng”, khó khăn tập trung ở vùng giữa.
+  \item Trong 228 mẫu implicit bị đoán \lb{no}, 49,6\% có A = \lb{yes}, trong khi tỷ lệ này ở lớp \lb{no} thật chỉ là 18,5\%. Tín hiệu khuôn mẫu có vẻ hữu ích, nhưng stacking A$\rightarrow$B vẫn không cải thiện B (mục~\ref{sec:kq-chon}). Lý do khả dĩ: nhiều mẫu \lb{no} thật cũng có xác suất A cao — ở lượt stacking đầu, trong các mẫu B đoán \lb{no} mà $p_A > 0{,}5$ có 157 mẫu \lb{no} thật so với 56 mẫu implicit; đẩy những mẫu này sang implicit có thể tạo thêm nhiều báo nhầm hơn số lỗi sửa được.
+\end{itemize}
+
+\section{Ví dụ lỗi tiêu biểu}
+
+\begin{canhbao}
+Các ví dụ dưới đây chứa nội dung xúc phạm và chỉ được trích để phân tích; từ ngữ được giữ nguyên trừ slur (đã che). Từ viết lệch “prdos” không xác định được nghĩa nên được giữ nguyên, không suy diễn.
+\end{canhbao}
+
+\begingroup\small
+\begin{longtable}{@{}p{1.1cm}p{1.2cm}p{11.6cm}@{}}
+\caption{Ví dụ lỗi của mô hình đa nhiệm trên Subtask B (N = \lb{no}, I = implicit, E = explicit; mũi tên: nhãn vàng $\rightarrow$ dự đoán).}\label{tab:loi-vidu}\\
+\toprule
+ID & Hướng sai & Dấu hiệu và nhận xét \\
+\midrule
+\endfirsthead
+\toprule
+ID & Hướng sai & Dấu hiệu và nhận xét \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1250 & N $\rightarrow$ E & Bình luận chỉ một từ \cmt{impeach}, tiêu đề nhắc Trump và lệnh cấm vận động viên chuyển giới. Bình luận ngắn, thiếu đối tượng, không đủ để suy ra công kích LGBTQIA+; thực chất là phản đối chính trị. \\
+1582 & N $\rightarrow$ E & \cmt{He's a friggin hipócrit. His son can marry a man but others can't.} Phê phán sự đạo đức giả của một chính trị gia; cần phân biệt lời lẽ gay gắt với thù ghét nhắm vào nhóm mục tiêu. \\
+1993 & E $\rightarrow$ N & \cmt{It's very Christ-like to invite the sick and treat them like humans [\ldots] but the Pope forgot that he supposed to heal the sick, rather than ignore or normalize their sickness.} Bệnh lý hoá (“the sick”, “sickness”) xen với lời khen lòng nhân đạo; mô hình có thể bị sắc thái tích cực bề mặt đánh lừa. \\
+0263 & I $\rightarrow$ N & \cmt{I agree with \ldots\ prediction} đứng trước lời dẫn lại một quan điểm; lập trường của người viết đối với lời dẫn là phần cần diễn giải. \\
+0335 & I $\rightarrow$ N & \cmt{Someone who doesnt know who he is wants rules you, how?} — dùng “he” với ứng viên thống đốc chuyển giới nữ trong tiêu đề video. Cần liên hệ nhân vật trong video; minh hoạ giả thuyết thiếu ngữ cảnh. \\
+1675 & I $\rightarrow$ E & \cmt{Man that's one ugly "woman!"} — chê ngoại hình trực tiếp kèm ngoặc kép ở từ chỉ giới. Ranh giới nhãn không giải thích được bằng một từ khoá. \\
+0370 & E $\rightarrow$ I & \cmt{Why doesn't he leave Florida?we dont want prdos in Florida.} — từ viết lệch “prdos” khó xác định nghĩa; ghi nhận sự bất định. \\
+0939 & I $\rightarrow$ E & \cmt{They did the right thing. Look at the Boy Scouts now. Get Woke Go Broke.} — dưới video một phụ nữ bị loại khỏi đội Hướng đạo vì đồng tính: tán thành việc loại trừ một người, kèm khẩu hiệu chính trị. \\
+\end{longtable}
+\endgroup
+
+\section{Đối chiếu với Qwen trên 7 mẫu thuộc fold 0}
+
+\begin{table}[H]
+\centering\small
+\caption{Dự đoán trên 7 mẫu lỗi của mô hình đa nhiệm thuộc fold 0.}\label{tab:loi-qwen}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ID & Nhãn vàng & MT & Qwen zero-shot & Qwen few-shot \\
+\midrule
+1733 & N & E & N & N \\
+1090 & N & I & N & N \\
+1993 & E & N & N & N \\
+1675 & I & E & E & E \\
+0311 & I & E & N & I \\
+0373 & I & E & N & N \\
+0939 & I & E & N & I \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Qwen zero-shot đúng 2/7, few-shot đúng 4/7 (Bảng~\ref{tab:loi-qwen}). Các mẫu này được chọn từ lỗi của MT (MT sai 7/7 theo thiết kế), nên tỷ lệ này \emph{không} dùng để xếp hạng hệ thống; nó chỉ cho thấy LLM có ưu điểm ở một số mẫu báo nhầm (1733, 1090), nơi việc đọc thêm ngữ cảnh và suy luận lập trường có ích.
+
+\section{Ảnh hưởng của độ dài bình luận}\label{sec:loi-dodai}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.68\linewidth]{f1_theo_do_dai.png}
+\caption{Macro-F1 Subtask B của hệ thống cuối theo nhóm độ dài bình luận (số từ).}\label{fig:loi-dodai}
+\end{figure}
+
+Macro-F1 B giảm dần theo độ dài (Hình~\ref{fig:loi-dodai}): 1--5 từ 0,660 ($n = 350$) $\rightarrow$ 6--10 từ 0,645 $\rightarrow$ 11--20 từ 0,604 $\rightarrow$ 21--40 từ 0,580 $\rightarrow$ 41--80 từ 0,545 ($n = 367$), rồi tăng lại ở nhóm trên 80 từ (0,595; $n = 221$). Bình luận ngắn có tỷ lệ nhãn thù ghét cao hơn (63,7\% ở nhóm 1--5 từ so với 45,2\% ở nhóm trên 80 từ), nên xu hướng này không chỉ do độ dài. Đáng chú ý, bình luận dài không phải nhóm khó nhất dù vượt giới hạn 128 token; nhóm khó nhất là 41--80 từ.
+
+\section{Kết luận rút ra}
+\begin{enumerate}
+  \item \textbf{Ranh giới của lớp implicit là khó khăn chính.} Implicit bị lẫn cả với \lb{no} lẫn explicit. Hướng dẫn mô tả explicit là công kích trực tiếp, implicit là gián tiếp hoặc mã hoá, nhưng nhiều câu có cả hai loại dấu hiệu (1675, 0311); phân tích 65 mẫu còn cho thấy các cặp câu gần nghĩa mang nhãn khác nhau (mục~\ref{sec:65mau}), nên một phần lỗi có thể đến từ độ không nhất quán của nhãn.
+  \item \textbf{Lệch đối tượng công kích} gây báo nhầm thù ghét: lời phê phán chính trị gia, toà án hay một cá nhân bị đoán là thù ghét (1250, 1582, 1733). Mô hình học theo độ gay gắt của từ ngữ thay vì đích công kích.
+  \item \textbf{Thiếu ngữ cảnh} là giả thuyết hợp lý cho một số lỗi (0335, 1250, 1240 ở mục~\ref{sec:e2e}); nhưng các cách đưa ngữ cảnh đã thử chưa cải thiện B (mục~\ref{sec:kq-context}), nên chưa chứng minh được việc thêm ngữ cảnh sẽ sửa được các lỗi này.
+  \item \textbf{Trích dẫn, mỉa mai và bệnh lý hoá} đòi hỏi suy luận về lập trường của người viết (0263, 1993) — điều mà cả mô hình fine-tune lẫn LLM zero-shot đều chưa làm tốt.
+\end{enumerate}

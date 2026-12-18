@@ -1,0 +1,67 @@
+\chapter{Giới thiệu}\label{chap:gioithieu}
+
+\section{Bối cảnh}
+
+Mạng xã hội và các nền tảng video như YouTube là nơi diễn ra phần lớn thảo luận công khai về giới và xu hướng tính dục. Bên cạnh các bình luận ủng hộ hay trung lập, những video về người đồng tính, song tính, chuyển giới và các bản dạng khác (gọi chung là cộng đồng LGBTQIA+) thường thu hút các bình luận mang \emph{khuôn mẫu} (stereotype) — những niềm tin khái quát, đơn giản hoá hoặc cố định về một nhóm người — và \emph{ngôn từ thù ghét} (hate speech). Thù ghét không chỉ xuất hiện dưới dạng lời miệt thị trực tiếp mà còn ẩn trong mỉa mai, câu hỏi tu từ, trích dẫn tôn giáo hay việc cố ý gọi sai giới. Kiểm duyệt thủ công ở quy mô lớn là không khả thi, nên cần các hệ thống tự động có khả năng nhận diện cả những dạng thù ghét gián tiếp này.
+
+StereoQueerEval (SemEval-2027 Task~8) là nhiệm vụ chung đặt ra đúng bài toán đó: nhận diện khuôn mẫu và ngôn từ thù ghét nhắm vào cộng đồng LGBTQIA+ trong bình luận YouTube \citep{sqe2026guidelines}. Mỗi mẫu dữ liệu là một bộ ba gồm tiêu đề video (\lb{yt_title}), mô tả video (\lb{yt_description}) và bình luận (\lb{yt_comment}). Hướng dẫn của ban tổ chức (BTC) yêu cầu diễn giải bình luận cùng tiêu đề và mô tả, vì có trường hợp cần ngữ cảnh mới xác định được nhãn. Tập huấn luyện và tập test được lấy từ các video khác nhau.
+
+\section{Lý do chọn đề tài}
+
+\begin{itemize}
+  \item \textbf{Ý nghĩa xã hội:} thù ghét trực tuyến gây tổn hại thực tế cho một nhóm dễ bị tổn thương; công cụ phát hiện tự động hỗ trợ kiểm duyệt và nghiên cứu.
+  \item \textbf{Thách thức ngôn ngữ thực sự:} lớp thù ghét \emph{ngầm} đòi hỏi suy luận về hàm ý, lập trường người viết và ngữ cảnh video, vượt ra ngoài việc nhận diện từ khoá — đúng trọng tâm của môn Xử lý Ngôn ngữ Tự nhiên.
+  \item \textbf{Có chuẩn đánh giá khách quan:} tham gia một nhiệm vụ SemEval cho phép đối chiếu với baseline của BTC và các đội khác trên cùng tập test ẩn.
+  \item \textbf{Phù hợp nguồn lực:} dữ liệu tiếng Anh vừa phải (2.989 mẫu), có thể huấn luyện các mô hình Transformer cỡ \emph{base} trên GPU miễn phí.
+\end{itemize}
+
+\section{Mục tiêu đồ án}
+
+\subsection{Mục tiêu tổng quát}
+Xây dựng và đánh giá một hệ thống phân loại bình luận YouTube tiếng Anh cho Subtask~A và Subtask~B của StereoQueerEval, đồng thời làm rõ mức đóng góp của từng thành phần (biểu diễn ngữ cảnh, encoder chuyên miền, học đa nhiệm, ngữ cảnh video, kết hợp mô hình) bằng một quy trình đánh giá chống rò rỉ và các quy tắc quyết định đặt trước.
+
+\subsection{Mục tiêu cụ thể}
+\begin{enumerate}
+  \item Phân tích ngữ liệu: thống kê, phân tích khám phá (EDA) và phân tích tay 65 mẫu tiêu biểu để nhận diện các hiện tượng gây khó.
+  \item Thiết lập đánh giá 5 fold chia theo video, kèm kiểm tra tính hợp lệ của dự đoán ngoài fold (OOF).
+  \item So sánh có kiểm soát: TF-IDF + hồi quy logistic; RoBERTa-base; Twitter-RoBERTa-hate; DeBERTa-v3-base; học đa nhiệm A/B; bốn cách đưa ngữ cảnh video; Qwen2.5-7B-Instruct zero-shot và few-shot.
+  \item Chọn hệ thống cuối bằng ensemble và stacking với cross-fitting tầng quyết định, theo ngưỡng chấp nhận đặt trước.
+  \item Phân tích lỗi định tính, tập trung vào ranh giới giữa thù ghét ngầm, thù ghét trực tiếp và không thù ghét.
+  \item Diễn tập toàn bộ quy trình suy luận test trên một fold giấu nhãn, đóng băng cấu hình trước khi BTC phát tập test.
+\end{enumerate}
+
+\section{Lịch trình của nhiệm vụ SemEval-2027 Task 8}\label{sec:lich}
+
+Bảng~\ref{tab:lich} tóm tắt các mốc chính của nhiệm vụ (kiểm tra lại ngày 18/12/2026 trên trang chính thức của task và của SemEval-2027). Subtask~A và Subtask~B dùng chung một cửa sổ đánh giá. Hạn nộp báo cáo môn học (23/01/2027) nằm \emph{giữa} cửa sổ đánh giá, nên báo cáo này dùng điểm phát triển và điểm diễn tập (mục~\ref{sec:test}).
+
+\begin{table}[H]
+\centering\small
+\caption{Các mốc thời gian của SemEval-2027 Task 8 và của môn học.}\label{tab:lich}
+\begin{tabular}{@{}p{7.2cm}p{3.2cm}p{4.2cm}@{}}
+\toprule
+Mốc & Ngày & Ghi chú \\
+\midrule
+Phát hành dữ liệu huấn luyện & 18/09/2026 & đã sử dụng \\
+Mở nền tảng Codabench & 27/10/2026 & trễ do lỗi máy chủ \\
+\textbf{Phát hành tập test EN/IT/NL/FA, bắt đầu đánh giá} & \textbf{10/01/2027} & A và B chung cửa sổ \\
+\textbf{Hạn nộp báo cáo môn CS221} & \textbf{23/01/2027} & giữa cửa sổ đánh giá \\
+\textbf{Kết thúc đánh giá} & \textbf{31/01/2027} & BTC có thể kết thúc sớm hơn \\
+Nộp bài báo mô tả hệ thống & 02/2027 & chưa có ngày cụ thể \\
+Thông báo chấp nhận / bản cuối & 03/2027 / 04/2027 & \\
+Hội thảo SemEval (cùng ACL 2027) & 08/2027 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Đóng góp của đồ án}
+\begin{enumerate}
+  \item Một quy trình đánh giá 5 fold theo video có kiểm tra hợp lệ OOF; quy trình này đã phát hiện và loại hai bộ OOF hỏng (giá trị NaN) trước khi chúng đi vào ensemble.
+  \item So sánh có kiểm soát giữa các họ mô hình, cách đưa ngữ cảnh và LLM, với độ lệch chuẩn giữa các fold và số fold thắng.
+  \item Chẩn đoán và khắc phục lỗi huấn luyện DeBERTa-v3 (NaN do checkpoint lưu ở fp16), biến DeBERTa-v3 thành mô hình đơn tốt nhất.
+  \item Chọn hệ thống bằng cross-fitting tầng quyết định với quy tắc chấp nhận đặt trước; stacking cho Subtask~A.
+  \item Phân tích tay 65 mẫu ngữ liệu và 30 mẫu lỗi, làm rõ các hiện tượng ở ranh giới lớp thù ghét ngầm.
+  \item Diễn tập đầy đủ quy trình suy luận test trên Kaggle; qua đó phát hiện và sửa một lỗi lệch phân phối giữa lúc học tham số quyết định và lúc áp dụng.
+\end{enumerate}
+
+\section{Cấu trúc báo cáo}
+Chương~\ref{chap:baitoan} phát biểu bài toán và các đặc điểm gây khó. Chương~\ref{chap:ngulieu} trình bày ngữ liệu, phân tích tay 65 mẫu và EDA. Chương~\ref{chap:tienxuly} mô tả tiền xử lý. Chương~\ref{chap:phuongphap} trình bày các mô hình, cách kết hợp và một ví dụ minh hoạ end-to-end. Chương~\ref{chap:danhgia} nêu thiết lập đánh giá và độ đo. Chương~\ref{chap:ketqua} báo cáo kết quả và diễn tập. Chương~\ref{chap:loi} phân tích lỗi. Chương~\ref{chap:ketluan} kết luận, nêu hạn chế, bài học và hướng phát triển. Phụ lục gồm thông tin tái lập, định dạng nộp bài và bảng phân công.

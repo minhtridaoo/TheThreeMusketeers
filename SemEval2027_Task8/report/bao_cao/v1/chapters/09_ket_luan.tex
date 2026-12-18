@@ -1,0 +1,73 @@
+\chapter{Kết luận, hạn chế và hướng phát triển}\label{chap:ketluan}
+
+\section{Những gì đã thực hiện}
+\begin{itemize}
+  \item Phân tích ngữ liệu StereoQueerEval tiếng Anh: thống kê, EDA với 8 hình, phân tích tay 65 mẫu (tài liệu đính kèm) và chia 5 fold theo video có kiểm chứng rò rỉ.
+  \item Huấn luyện và so sánh có kiểm soát 2 baseline đơn giản, TF-IDF + LR, RoBERTa-base với 4 kiểu input ngữ cảnh, Twitter-RoBERTa-hate, 3 biến thể đa nhiệm, DeBERTa-v3-base và Qwen2.5-7B-Instruct zero/few-shot.
+  \item Chẩn đoán và khắc phục lỗi NaN của DeBERTa-v3 do checkpoint fp16.
+  \item Chọn hệ thống bằng 6 chiến lược ensemble và 4 biến thể stacking, với cross-fitting tầng quyết định và quy tắc chấp nhận đặt trước.
+  \item Phân tích lỗi định lượng (ma trận nhầm lẫn, độ dài) và định tính (30 mẫu lỗi, đối chiếu với Qwen).
+  \item Hai lượt diễn tập toàn quy trình trên Kaggle, sửa lỗi lệch phân phối khi áp tham số quyết định, đóng băng cấu hình trước vòng test.
+\end{itemize}
+
+\section{Tóm tắt kết quả chính}
+\begin{table}[H]
+\centering\small
+\caption{Tóm tắt kết quả chính (điểm phát triển và điểm diễn tập; không phải điểm test).}\label{tab:tomtat}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Hệ thống & A macro-F1 & B macro-F1 \\
+\midrule
+Baseline đa số (OOF 5 fold) & 0,3575 & 0,2134 \\
+TF-IDF + LR (OOF 5 fold) & 0,7002 & 0,5249 \\
+DeBERTa-v3-base — mô hình đơn tốt nhất (OOF 5 fold) & 0,7404 & 0,6041 \\
+\textbf{Hệ thống cuối (OOF 5 fold)} & \textbf{0,7587 $\pm$ 0,0073} & \textbf{0,6159 $\pm$ 0,0170} \\
+Hệ thống cuối, diễn tập lần 2 (fold 0 giấu nhãn) & 0,7474 & 0,6317 \\
+Qwen few-shot (chỉ fold 0, input có ngữ cảnh) & 0,6927 & 0,5187 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Như Bảng~\ref{tab:tomtat} cho thấy, hệ thống cuối vượt baseline đa số khoảng 0,40 điểm macro-F1 ở cả hai subtask và vượt mô hình đơn tốt nhất 0,018 (A) và 0,012 (B). Lớp thù ghét ngầm vẫn là điểm yếu (F1 0,4426 trên OOF; 0,4969 trên diễn tập).
+
+\section{Bài học rút ra}
+\begin{enumerate}
+  \item \textbf{Cách chia dữ liệu quyết định độ tin cậy của mọi con số.} Nhãn phụ thuộc mạnh vào video; chia ngẫu nhiên làm điểm của mô hình chỉ đọc tiêu đề + mô tả cao giả tạo tới 0,057. Thiết kế đánh giá cần được làm \emph{trước} khi so sánh mô hình.
+  \item \textbf{Kiểm tra tự động bắt được lỗi âm thầm.} Bước kiểm tra hợp lệ OOF đã chặn hai bộ dự đoán NaN; nếu không, chúng có thể đi vào ensemble mà không ai phát hiện. Lỗi DeBERTa cũng cho thấy giả thuyết đầu tiên (tràn số fp16) có thể sai — cần thí nghiệm loại trừ thay vì đoán.
+  \item \textbf{Đặt quy tắc trước giúp tránh tự lừa mình.} \lb{stack_B} có điểm trung bình cao hơn nhưng chỉ thắng 3/5 fold nên bị bác; với độ lệch chuẩn 0,010--0,026, nhiều “cải tiến” cỡ 0,005 chỉ là nhiễu.
+  \item \textbf{Diễn tập phát hiện điều OOF không thấy.} Lệch phân phối giữa OOF (một mô hình) và test (trung bình 4 mô hình fold) chỉ lộ ra khi chạy trọn quy trình trên fold giấu nhãn.
+  \item \textbf{“Thêm thông tin” không tự động tốt hơn.} Ngữ cảnh video cần thiết với người đọc nhưng, khi ghép thẳng, có thể khiến mô hình học tương quan riêng theo video.
+  \item \textbf{Macro-F1 có đánh đổi theo lớp.} Cấu hình B được chọn tăng macro-F1 nhờ lớp \lb{no} và explicit nhưng làm giảm F1 implicit; cần luôn đọc F1 từng lớp.
+  \item \textbf{LLM nhỏ zero/few-shot chưa thay thế được fine-tune} trên dữ liệu có nhãn cho nhiệm vụ đòi hỏi tuân thủ quy ước gán nhãn tinh tế.
+\end{enumerate}
+
+\section{Hạn chế}
+\begin{enumerate}
+  \item \textbf{Đánh giá:} điểm dùng để chọn hệ thống là cross-fitting tầng quyết định, chưa phải nested CV cho toàn pipeline; diễn tập dùng fold 0, vốn đã tham gia phát triển, nên hơi lạc quan.
+  \item \textbf{Chỉ một seed (42):} độ lệch chuẩn giữa các fold cùng cỡ với nhiều mức cải thiện; chưa tách được cải thiện 0,005 khỏi nhiễu.
+  \item \textbf{Nhiều phép so sánh:} 6 chiến lược ensemble và 4 biến thể stacking qua 2 lượt; rủi ro chọn trúng may vẫn còn. Ở cả hai lượt diễn tập, phương án có tham số học thua trung bình đều trên fold giấu nhãn (dù trong dung sai).
+  \item \textbf{Lớp implicit:} F1 implicit của cấu hình B cuối (0,4426) thấp hơn cấu hình trước đó (0,4631).
+  \item \textbf{Ngữ cảnh:} các cách đưa tiêu đề/mô tả đã thử đều không giúp, trong khi hướng dẫn nhấn mạnh vai trò của ngữ cảnh — một khoảng trống chưa giải quyết.
+  \item \textbf{Qwen:} chỉ đánh giá trên fold 0, dùng bản lượng tử hoá Q4\_K\_M, nhận input khác các mô hình có giám sát, không có xác suất để kết hợp.
+  \item \textbf{Môi trường:} máy cá nhân và Kaggle dùng phiên bản Transformers khác nhau (5.14.1, 5.16.1, 5.20.2); khả năng tái lập chính xác phụ thuộc phần cứng và phiên bản thư viện.
+  \item \textbf{Chưa có điểm test chính thức} tại thời điểm nộp báo cáo.
+\end{enumerate}
+
+\section{Hướng phát triển}
+\begin{itemize}
+  \item \textbf{Chạy nhiều seed} để ước lượng nhiễu trước khi nhận các cải tiến nhỏ.
+  \item \textbf{Kết hợp ngữ cảnh muộn có cổng (gated late fusion):} tách tín hiệu của bình luận khỏi phần ngữ cảnh dùng chung theo video, thay vì ghép thẳng văn bản; phân tích tay cho thấy ngữ cảnh cần thiết thường là quan hệ giữa \emph{một từ} trong bình luận và \emph{một nhân vật} trong tiêu đề.
+  \item \textbf{Coi B là bài toán có thứ tự} (no $<$ implicit $<$ explicit) hoặc dùng nhãn mềm ở vùng ranh giới, vì lớp implicit nằm giữa và nhãn ở ranh giới có độ không nhất quán.
+  \item \textbf{Chính quy hoá cho thành phần mạnh nhất} (R-Drop, huấn luyện đối kháng FGM); lợi ích kỳ vọng nhỏ, cần so cặp.
+  \item \textbf{Dùng LLM sinh lời giải thích} về lập trường và đích công kích rồi dùng làm tín hiệu phụ khi fine-tune; tốn nhiều giờ GPU, hiệu quả chưa chắc chắn.
+  \item \textbf{Đánh giá chặt hơn:} outer split để có nested CV cho toàn pipeline.
+  \item \textbf{Mở rộng:} Subtask C (đích công kích) và các ngôn ngữ khác của nhiệm vụ; viết bài báo mô tả hệ thống theo yêu cầu của SemEval.
+\end{itemize}
+
+\section{Lưu ý đạo đức}\label{sec:daoduc}
+\begin{itemize}
+  \item Dữ liệu chứa nội dung kỳ thị và gây tổn thương. Theo hướng dẫn của BTC, người làm việc với dữ liệu cần lưu ý rủi ro này và bảo vệ sức khoẻ tinh thần của người phân tích.
+  \item Bình luận chỉ được trích cho mục đích phân tích học thuật; slur được che một phần. Nhãn là nhãn gốc của BTC; nhận xét “nhãn có thể tranh luận” là ý kiến phân tích, không được dùng để sửa dữ liệu hay hệ thống đã đóng băng.
+  \item Dữ liệu đã được ẩn danh hoá; nhóm không tìm cách xác định người viết bình luận và không phân phối lại dữ liệu gốc.
+  \item Hệ thống tự động có thể báo nhầm lời phản ngôn hay lời phê phán chính trị là thù ghét (Chương~\ref{chap:loi}). Nếu dùng trong kiểm duyệt thực tế, hệ thống chỉ nên đóng vai trò hỗ trợ, có con người xem xét các quyết định.
+\end{itemize}

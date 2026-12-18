@@ -1,0 +1,116 @@
+% =====================================================================
+\chapter{Thiết lập thực nghiệm và độ đo}\label{chap:thietlap}
+% =====================================================================
+
+\begin{cauhoi}
+Khi chưa có tập test, làm sao ước lượng trung thực hệ thống sẽ đạt bao nhiêu trên các video chưa thấy? Làm sao tránh tự lừa mình khi thử rất nhiều mô hình và chọn cái tốt nhất?
+\end{cauhoi}
+
+\section{Độ đo macro-F1}\label{sec:macrof1}
+
+Với mỗi lớp $c$, gọi $TP_c$, $FP_c$, $FN_c$ là số mẫu dự đoán đúng là $c$, dự đoán nhầm thành $c$, và thuộc $c$ nhưng bị bỏ sót. Khi đó
+\[
+P_c = \frac{TP_c}{TP_c+FP_c},\qquad
+R_c = \frac{TP_c}{TP_c+FN_c},\qquad
+F1_c = \frac{2P_cR_c}{P_c+R_c} = \frac{2\,TP_c}{2\,TP_c+FP_c+FN_c},
+\]
+\[
+\text{macro-F1} = \frac{1}{K}\sum_{c=1}^{K} F1_c ,
+\]
+với $K = 2$ cho Subtask A và $K = 3$ cho Subtask B.
+
+\begin{tructiep}
+Macro-F1 coi mọi lớp quan trọng như nhau. Một hệ thống bỏ qua hoàn toàn lớp \code{yes\_implicit} sẽ có $F1_{\text{implicit}} = 0$ và mất ngay một phần ba điểm tối đa, dù độ chính xác tổng thể có thể vẫn cao. Vì vậy, muốn tăng macro-F1 ở B, \emph{bắt buộc} phải làm tốt lớp khó nhất.
+\end{tructiep}
+
+\paragraph{Ví dụ tính.} Lấy ma trận nhầm lẫn OOF của hệ thống B cuối (Bảng~\ref{tab:confB}, gộp 5 fold). Với lớp \code{yes\_implicit}: $TP = 320$, $FP = 214 + 142 = 356$, $FN = 228 + 224 = 452$, nên
+\[
+F1_{\text{implicit}} = \frac{2\cdot320}{2\cdot320 + 356 + 452} = \frac{640}{1448} \approx 0{,}4420 .
+\]
+Tương tự, $F1_{\code{no}} \approx 0{,}7506$ và $F1_{\text{explicit}} \approx 0{,}6558$, cho macro-F1 gộp $\approx 0{,}6161$. Các bảng kết quả trong báo cáo báo cáo \emph{trung bình của 5 giá trị tính riêng trên từng fold} (ví dụ 0,6159 và F1 implicit 0,4426), nên lệch rất nhẹ so với số tính trên ma trận gộp.
+
+\section{Vì sao chia fold theo video}\label{sec:chiavideo}
+
+Bình luận cùng video có chung tiêu đề, mô tả và chủ đề. Nếu chia ngẫu nhiên, các bình luận của cùng một video rơi vào cả tập huấn luyện lẫn tập kiểm tra, và mô hình có thể ``học thuộc'' đặc điểm của video thay vì nội dung bình luận. Hai bằng chứng định lượng:
+
+\begin{enumerate}
+  \item \textbf{Nhãn phụ thuộc vào video.} Chỉ dùng tỷ lệ nhãn của \emph{các bình luận khác cùng video} (video-prior, leave-one-out), không đọc bình luận, đã đạt macro-F1 A 0,615 và B 0,485 — cao hơn nhiều so với majority (A 0,357; B 0,213).
+  \item \textbf{Chia ngẫu nhiên làm điểm cao giả tạo.} Với TF-IDF + hồi quy logistic chỉ đọc tiêu đề và mô tả (không đọc bình luận), chia ngẫu nhiên cho điểm cao hơn chia theo video 0,057 ở A và 0,043 ở B (Bảng~\ref{tab:leak}).
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Kiểm tra rò rỉ: macro-F1 của TF-IDF + LR khi chia theo video và chia ngẫu nhiên.}
+\label{tab:leak}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Cấu hình (TF-IDF + LR) & Theo video & Ngẫu nhiên & Chênh lệch \\
+\midrule
+A, chỉ comment & 0,686 & 0,701 & 0,015 \\
+A, title + desc + comment & 0,639 & 0,639 & 0,001 \\
+A, chỉ title + desc & 0,530 & 0,587 & \textbf{0,057} \\
+B, chỉ comment & 0,510 & 0,521 & 0,012 \\
+B, title + desc + comment & 0,455 & 0,480 & 0,025 \\
+B, chỉ title + desc & 0,397 & 0,440 & \textbf{0,043} \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/eda/eda_summary.json} (\code{video\_prior\_loo\_en}, \code{leakage\_check\_tfidf\_lr}).}
+\end{table}
+
+Khi chỉ đọc tiêu đề và mô tả, mức ``lạc quan giả'' lớn nhất — đúng như dự đoán, vì đó chính là phần dùng chung theo video. Guideline cũng nêu rằng tập test lấy từ video khác với tập train; chia theo video mô phỏng đúng điều kiện này.
+
+\section{Cách báo cáo kết quả}
+\begin{itemize}
+  \item Thước đo chính là macro-F1, kèm F1 từng lớp; không chọn mô hình chỉ vì ô \code{no}/\code{no} lớn.
+  \item Mô hình có giám sát được báo cáo bằng \textbf{trung bình $\pm$ độ lệch chuẩn của 5 fold theo video} (độ lệch chuẩn tổng thể, ddof = 0), làm tròn 4 chữ số.
+  \item Qwen chỉ được chấm trên fold 0 ($n$ = 599), nên không có độ lệch chuẩn và được trình bày trong bảng riêng.
+  \item Mọi kết quả dùng seed 42.
+\end{itemize}
+
+\section{Cross-fitting ở tầng quyết định}\label{sec:crossfit}
+
+Tầng quyết định (chọn thành phần ensemble, trọng số, bias, stacker) cũng có tham số được ``học'' từ dữ liệu. Nếu fit các tham số này trên toàn bộ OOF rồi chấm trên chính OOF đó, điểm sẽ lạc quan. Vì vậy chúng tôi dùng \textbf{cross-fitting}: với mỗi fold $k$, mọi tham số quyết định được fit trên OOF của 4 fold còn lại, rồi áp lên fold $k$ để chấm (Hình~\ref{fig:crossfit}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1.35cm,y=0.62cm]
+\foreach \k in {0,...,4}{
+  \node[font=\footnotesize,anchor=east] at (-0.1,-\k) {Lượt chấm fold \k};
+  \foreach \j in {0,...,4}{
+    \ifnum\j=\k
+      \filldraw[fill=cam!70,draw=white,thick] (\j,-\k-0.42) rectangle (\j+1,-\k+0.42);
+      \node[font=\scriptsize,text=white] at (\j+0.5,-\k) {chấm};
+    \else
+      \filldraw[fill=xanh!55,draw=white,thick] (\j,-\k-0.42) rectangle (\j+1,-\k+0.42);
+      \node[font=\scriptsize,text=white] at (\j+0.5,-\k) {fit};
+    \fi
+  }
+}
+\foreach \j in {0,...,4}{\node[font=\footnotesize] at (\j+0.5,0.9) {OOF fold \j};}
+\node[font=\footnotesize,align=left,anchor=west] at (5.25,-1) {\textcolor{xanh!80}{\rule{8pt}{8pt}} fit bias / trọng số /\\\phantom{\rule{8pt}{8pt}} stacker / chọn thành phần};
+\node[font=\footnotesize,align=left,anchor=west] at (5.25,-3) {\textcolor{cam!80}{\rule{8pt}{8pt}} áp tham số đã fit,\\\phantom{\rule{8pt}{8pt}} tính macro-F1 fold $k$};
+\end{tikzpicture}
+\caption{Cross-fitting ở tầng quyết định: tham số quyết định không bao giờ được fit trên fold đang chấm. Điểm cuối là trung bình 5 lượt.}
+\label{fig:crossfit}
+\end{figure}
+
+\begin{canhbao}
+\small\textbf{Giới hạn.} Cách làm này \emph{không phải} nested CV độc lập cho toàn pipeline: các mô hình nền tạo OOF cho fold khác có thể đã học từ dữ liệu của fold đang chấm, và bản thân chiến lược cuối cũng được chọn bằng chính điểm này. Muốn đánh giá nghiêm ngặt cần một outer split, với inner OOF được tạo lại chỉ từ outer-train. Vì vậy mọi điểm CV/OOF trong báo cáo là \textbf{điểm phát triển}, không phải điểm test. Ngoài ra, số fold thắng (ví dụ 4/5) chỉ mang tính mô tả, không phải kiểm định ý nghĩa thống kê; và độ lệch chuẩn giữa các fold (khoảng 0,010–0,026) xấp xỉ mức cải thiện của nhiều thay đổi nhỏ — với một seed, khó tách một cải thiện 0,005 khỏi nhiễu.
+\end{canhbao}
+
+\section{Quy tắc chấp nhận một cải tiến (đặt trước)}\label{sec:quytac}
+
+Để giảm rủi ro ``chọn trúng may'' khi so sánh nhiều phương án, các quy tắc sau được đặt \emph{trước} khi xem kết quả tương ứng:
+\begin{enumerate}
+  \item Một chiến lược ensemble chỉ được chọn nếu hơn phương án mô hình đơn tốt nhất (có hoặc không bias) ít nhất \textbf{0,005 macro-F1}.
+  \item Stacking phải hơn hệ thống hiện hành $\geq$ 0,005 \textbf{và} thắng \textbf{5/5 fold} (điều kiện chặt hơn, vì stacking có nhiều tham số hơn và đã thử nhiều biến thể).
+  \item Mỗi lần chỉ đo một thay đổi; không dùng điểm chạy thử hay điểm kiểm tra nhanh để chọn.
+  \item Diễn tập toàn quy trình có quy tắc giữ/bỏ riêng, đặt trước khi chạy (mục~\ref{sec:dientap}); sau đó hệ thống được đóng băng.
+\end{enumerate}
+
+\section{Môi trường thực nghiệm}
+Các bước huấn luyện và diễn tập chạy trên GPU Tesla T4 của Kaggle (PyTorch 2.11, Transformers 5.16–5.20 \citep{wolf2020}, scikit-learn 1.6.1). Phần chọn hệ thống (ensemble, stacking) và kiểm thử chạy trên CPU máy cá nhân; chẩn đoán DeBERTa-v3 dùng GPU RTX A2000. Qwen chạy cục bộ qua Ollama. Chi tiết phiên bản ở Phụ lục~\ref{app:taolap}.
+
+\begin{tomtatchuong}
+Macro-F1 buộc hệ thống phải làm tốt cả lớp hiếm và khó. Dữ liệu được chia 5 fold theo video vì nhãn phụ thuộc mạnh vào video và chia ngẫu nhiên làm điểm cao giả tạo (tới 0,057). Tầng quyết định được cross-fit, nhưng đây vẫn là điểm phát triển chứ không phải nested CV. Các quy tắc chấp nhận được đặt trước để hạn chế chọn trúng may.
+\end{tomtatchuong}

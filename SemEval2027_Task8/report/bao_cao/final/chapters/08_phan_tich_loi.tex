@@ -1,0 +1,127 @@
+% =====================================================================
+\chapter{Phân tích lỗi}\label{chap:loi}
+% =====================================================================
+
+Chương này phân tích các lỗi của hệ thống theo hai hướng: quy mô và cấu trúc lỗi trên toàn bộ dự đoán OOF, và đặc điểm ngôn ngữ của các lỗi qua một tập mẫu được đọc thủ công. Kết quả phân tích được đối chiếu với các đặc điểm gây khó đã nêu ở Chương~\ref{chap:baitoan}, đồng thời được dùng để giải thích vì sao việc dùng thông tin của Subtask A để hỗ trợ Subtask B không mang lại cải thiện.
+
+\section{Thiết kế phân tích}
+Phân tích gồm hai phần bổ sung cho nhau. Phần định lượng sử dụng ma trận nhầm lẫn của hệ thống cuối trên toàn bộ OOF (2.989 mẫu) và macro-F1 theo độ dài bình luận. Phần định tính dựa trên việc đọc thủ công \textbf{30 mẫu lỗi của Subtask B}, chia đều cho ba nhóm (10 mẫu mỗi nhóm): báo nhầm thù ghét (\code{no} $\rightarrow$ thù ghét), bỏ sót thù ghét (thù ghét $\rightarrow$ \code{no}) và nhầm lẫn giữa \code{yes\_implicit} và \code{yes\_explicit}. Mô hình được phân tích là multi-task Twitter-RoBERTa-hate (đầu vào chỉ gồm bình luận, không dùng trọng số lớp hay hiệu chỉnh độ lệch), một thành phần của hệ thống B.
+
+Cả 30 ghi chú đều được đối chiếu lại với dữ liệu gốc, phép chia fold và dự đoán OOF; không phát hiện sai lệch nào. Các ghi chú phân tách rõ \emph{điều quan sát được} (mô hình dự đoán nhãn X đối với câu có dấu hiệu Y) với \emph{giả thuyết} về nguyên nhân. Do mẫu được chọn cân bằng theo nhóm lỗi, tỷ lệ trong 30 mẫu \textbf{không phản ánh tỷ lệ lỗi trên toàn tập dữ liệu}.
+
+\section{Quy mô lỗi trên toàn bộ OOF}\label{sec:quymo-loi}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Ma trận nhầm lẫn OOF của hệ thống B cuối (hàng: nhãn vàng; cột: nhãn dự đoán). Các giá trị khớp với Hình~\ref{fig:cm}.}
+\label{tab:confB}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Vàng $\backslash$ Dự đoán & \code{no} & \code{yes\_implicit} & \code{yes\_explicit} & Tổng \\
+\midrule
+\code{no} & \textbf{1.034} & 214 & 159 & 1.407 \\
+\code{yes\_implicit} & 228 & \textbf{320} & 224 & 772 \\
+\code{yes\_explicit} & 86 & 142 & \textbf{582} & 810 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{confusion_recipe_B.png}
+\caption{Ma trận nhầm lẫn OOF của hệ thống cuối: Subtask A (trái, số lượng), Subtask B (giữa, số lượng; phải, chuẩn hoá theo hàng, tức recall).}
+\label{fig:cm}
+\end{figure}
+
+\paragraph{Ma trận nhầm lẫn của Subtask B.} Theo Bảng~\ref{tab:confB}, chỉ \textbf{320/772} mẫu \code{yes\_implicit} được dự đoán đúng (recall 0,41). Số mẫu \code{yes\_implicit} bị dự đoán thành \code{no} (228) và thành \code{yes\_explicit} (224) gần bằng nhau, nghĩa là lớp này bị nhầm lẫn về \emph{cả hai phía}, phù hợp với mô hình phổ mức độ ở Hình~\ref{fig:pho}.
+
+Theo chiều ngược lại, 214 mẫu \code{no} bị dự đoán thành \code{yes\_implicit}. Một phần nguyên nhân có thể là tác dụng phụ của hiệu chỉnh độ lệch: việc cộng thêm độ lệch cho hai lớp thù ghét khiến hệ thống có xu hướng gán các lớp này thường xuyên hơn.
+
+Các lỗi giữa hai lớp ở xa nhau trên phổ mức độ (\code{no} $\leftrightarrow$ \code{yes\_explicit}: 159 và 86 mẫu) ít hơn các lỗi giữa hai lớp liền kề. Điều này cho thấy hệ thống đã nắm bắt được trật tự mức độ \code{no} $<$ \code{yes\_implicit} $<$ \code{yes\_explicit}.
+
+\paragraph{Ma trận nhầm lẫn của Subtask A.} Với Subtask A (Hình~\ref{fig:cm}, trái), 392 mẫu \code{no} bị dự đoán thành \code{yes} và 323 mẫu \code{yes} bị dự đoán thành \code{no}. Lỗi phân bố khá cân đối giữa hai chiều (recall của \code{no} và \code{yes} đều bằng 0,76).
+
+\paragraph{Nguyên nhân phương án dùng A hỗ trợ B không hiệu quả.} Trong 228 mẫu \code{yes\_implicit} bị dự đoán thành \code{no}, có \textbf{49,6\%} mẫu được dự đoán A = yes, so với chỉ 18,5\% ở các mẫu thuộc lớp \code{no} thật (với hệ thống B ở vòng chọn thứ nhất, các con số tương ứng là 220 mẫu và 52,3\%). Thoạt nhìn, tín hiệu từ Subtask A dường như có thể giúp khôi phục các mẫu \code{yes\_implicit} bị bỏ sót. Tuy nhiên, trên thực tế, stacking dùng xác suất A cho Subtask B không cải thiện kết quả (Bảng~\ref{tab:stacking}). Lý do khả dĩ là \emph{nhiều mẫu \code{no} thật cũng có xác suất A cao}. Ở vòng stacking thứ nhất, trong số các mẫu bị hệ thống B dự đoán thành \code{no} mà có $p_A > 0{,}5$, có 157 mẫu thuộc lớp \code{no} thật so với chỉ 56 mẫu thuộc lớp \code{yes\_implicit}. Việc dùng tín hiệu A để chuyển các mẫu này sang \code{yes\_implicit} vì thế sẽ làm sai nhiều mẫu \code{no} hơn số mẫu \code{yes\_implicit} được sửa đúng. Quan sát này khớp với phân tích ngữ liệu: ô A = yes, B = no có 260 mẫu, tương ứng với các bình luận chứa khuôn mẫu nhưng không mang tính thù ghét, chẳng hạn phản ngôn hoặc lời kể lại định kiến của người trong cộng đồng.
+
+\section{Ví dụ tiêu biểu}
+
+Bảng~\ref{tab:loi-vidu} trích 8 mẫu đại diện cho các kiểu lỗi (ký hiệu: N = \code{no}, I = \code{yes\_implicit}, E = \code{yes\_explicit}; mũi tên biểu thị nhãn vàng $\rightarrow$ dự đoán của mô hình đa nhiệm).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Ví dụ lỗi tiêu biểu của Subtask B và nhận xét của nhóm (trích từ 30 mẫu phân tích lỗi).}
+\label{tab:loi-vidu}
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+ID & Hướng sai & Dấu hiệu và nhận xét \\
+\midrule
+1250 & N $\rightarrow$ E & Bình luận chỉ gồm một từ ``impeach'', tiêu đề nhắc đến Trump. Bình luận ngắn, không có đối tượng cụ thể, không đủ để suy ra hành vi công kích cộng đồng LGBTQIA+; thực chất đây là phản đối chính trị. \\
+1582 & N $\rightarrow$ E & ``He's a friggin hipócrit\ldots'' phê phán sự đạo đức giả của một chính trị gia. Mô hình cần phân biệt lời lẽ gay gắt với thù ghét nhắm vào nhóm mục tiêu. \\
+1993 & E $\rightarrow$ N & Ngôn từ bệnh lý hoá (``the sick'', ``heal the sick'') xen lẫn lời khen về lòng nhân đạo. Mô hình có thể bị sắc thái tích cực trên bề mặt câu đánh lừa. \\
+0263 & I $\rightarrow$ N & ``I agree with \ldots prediction'' đứng trước một đoạn trích dài. Lập trường của người viết đối với nội dung được trích là yếu tố cần diễn giải. \\
+0335 & I $\rightarrow$ N & ``Someone who doesnt know who he is wants rules you, how?'' dùng đại từ ``he'' để chỉ một ứng viên chuyển giới. Việc hiểu câu cần liên hệ với nhân vật trong video; đây là minh hoạ cho giả thuyết thiếu ngữ cảnh. \\
+1675 & I $\rightarrow$ E & ``Man that's one ugly \textquotedbl{}woman!\textquotedbl{}'' chê ngoại hình một cách trực tiếp, kèm dấu ngoặc kép ở từ chỉ giới. Ranh giới nhãn ở đây không thể giải thích bằng một từ khoá đơn lẻ. \\
+0370 & E $\rightarrow$ I & Từ viết sai lệch ``prdos'' khó xác định nghĩa. Nhóm ghi nhận sự bất định này và không suy diễn thành một từ cụ thể. \\
+0939 & I $\rightarrow$ E & ``They did the right thing\ldots Get Woke Go Broke'' tán thành việc loại trừ một người, kèm khẩu hiệu chính trị. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các ví dụ trên chứa nội dung xúc phạm và chỉ được trích dẫn cho mục đích phân tích, theo khuyến nghị tại mục 10 của guideline \citep{sqe2026}. Từ miệt thị được che một phần; những từ chưa xác định được nghĩa (như ``prdos'') được giữ nguyên và không suy diễn.
+
+\section{Đối chiếu với Qwen trên các mẫu lỗi thuộc fold 0}
+
+Trong 30 mẫu lỗi, có 7 mẫu thuộc fold 0, nơi có dự đoán của Qwen2.5 (Bảng~\ref{tab:loi-qwen}). Qwen2.5 zero-shot dự đoán đúng 2/7 mẫu, few-shot dự đoán đúng 4/7 mẫu. Do các mẫu được chọn từ lỗi của mô hình đa nhiệm (mô hình này sai 7/7 mẫu theo thiết kế), tỷ lệ trên \textbf{không} được dùng để xếp hạng hệ thống; nó chỉ cho thấy LLM và mô hình fine-tune mắc lỗi ở những trường hợp khác nhau. Đáng chú ý, mẫu 1675 bị cả mô hình đa nhiệm lẫn hai cấu hình của Qwen2.5 dự đoán là \code{yes\_explicit}, gợi ý rằng bản thân nhãn của các mẫu nằm ở ranh giới có thể gây tranh luận.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Dự đoán của mô hình đa nhiệm (MT) và Qwen2.5 trên 7 mẫu lỗi thuộc fold 0.}
+\label{tab:loi-qwen}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ID & Vàng & MT & Qwen zero-shot & Qwen few-shot \\
+\midrule
+1733 & N & E & N & N \\
+1090 & N & I & N & N \\
+1993 & E & N & N & N \\
+1675 & I & E & E & E \\
+0311 & I & E & N & I \\
+0373 & I & E & N & N \\
+0939 & I & E & N & I \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Lỗi theo độ dài bình luận}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{f1_by_length.png}
+\caption{Macro-F1 Subtask B của hệ thống cuối theo độ dài bình luận (số từ); $n$ là số mẫu của mỗi nhóm.}
+\label{fig:len}
+\end{figure}
+
+Macro-F1 của Subtask B giảm dần theo độ dài bình luận (Hình~\ref{fig:len}): 0,660 với nhóm 1–5 từ ($n$ = 350), 0,645 với nhóm 6–10 từ, 0,604 với nhóm 11–20 từ, 0,580 với nhóm 21–40 từ và 0,545 với nhóm 41–80 từ ($n$ = 367), rồi tăng trở lại 0,595 ở nhóm trên 80 từ ($n$ = 221). Xu hướng này trái với kỳ vọng thông thường rằng bình luận ngắn chứa ít thông tin hơn. Tuy nhiên, tỷ lệ nhãn thù ghét cũng thay đổi theo độ dài: 63,7\% ở nhóm 1–5 từ so với 45,2\% ở nhóm trên 80 từ. Vì vậy, xu hướng quan sát được \emph{không chỉ do độ dài}, và nhóm không đưa ra kết luận về quan hệ nhân quả. Ngoài ra, các bình luận dài hơn 128 token bị cắt cụt (4,5\% ở cấu hình C0), trong khi tín hiệu phân loại có thể nằm ở phần cuối bình luận.
+
+\section{Tổng hợp các nhóm lỗi}
+Bảng~\ref{tab:nhomloi} gom các lỗi quan sát được thành bốn nhóm, kèm liên hệ với các đặc điểm gây khó đã nêu ở Chương~\ref{chap:baitoan}.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các nhóm lỗi chính, liên hệ với đặc điểm gây khó (mục~\ref{sec:khokhan}) và với phân tích 65 mẫu.}
+\label{tab:nhomloi}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.2cm}X@{}}
+\toprule
+Nhóm lỗi & Ví dụ & Nhận định \\
+\midrule
+Ranh giới lớp \code{yes\_implicit} & 1675, 0311, 0939 & Lớp \code{yes\_implicit} bị nhầm với cả \code{no} và \code{yes\_explicit}. Nhiều câu đồng thời mang dấu hiệu trực tiếp và gián tiếp; mức độ gay gắt không tự quyết định nhãn. Một phần lỗi có thể do nhãn ở vùng ranh giới không nhất quán (16/65 mẫu được đánh dấu ``gây tranh luận''). \\
+Lệch đối tượng công kích & 1250, 1582, 1733 & Lời phê phán chính trị gia, toà án hay một cá nhân bị dự đoán là thù ghét: mô hình đo mức độ ``độc hại'' thay vì xác định nội dung độc hại nhắm vào ai. \\
+Thiếu ngữ cảnh & 0335, 1250 & Đây là giả thuyết hợp lý cho một số lỗi, nhưng các cách đưa ngữ cảnh đã thử chưa cải thiện Subtask B (mục~\ref{sec:ngucanh}), nên chưa thể khẳng định việc bổ sung ngữ cảnh sẽ khắc phục được các lỗi này. \\
+Trích dẫn, mỉa mai, bệnh lý hoá & 0263, 1993 & Cần suy luận lập trường của người viết, trong khi bề mặt câu có thể trung tính hoặc tích cực. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tiểu kết chương}
+
+Lỗi của hệ thống tập trung ở lớp \code{yes\_implicit}: chỉ 320/772 mẫu được dự đoán đúng, phần còn lại phân bố gần đều sang \code{no} (228) và \code{yes\_explicit} (224). Bốn nhóm lỗi chính gồm ranh giới của lớp \code{yes\_implicit}, lệch đối tượng công kích, thiếu ngữ cảnh, và trích dẫn hoặc mỉa mai; các nhóm này khớp với những đặc điểm gây khó đã được dự báo từ phân tích ngữ liệu. Phương án dùng thông tin của Subtask A để hỗ trợ Subtask B không hiệu quả vì nhiều mẫu thuộc lớp \code{no} thật cũng chứa khuôn mẫu. Ngoài ra, một phần lỗi có thể bắt nguồn từ độ không nhất quán của nhãn ở vùng ranh giới.

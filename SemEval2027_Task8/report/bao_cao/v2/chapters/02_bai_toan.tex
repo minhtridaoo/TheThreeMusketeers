@@ -1,0 +1,119 @@
+% =====================================================================
+\chapter{Phát biểu bài toán}\label{chap:baitoan}
+% =====================================================================
+
+\begin{cauhoi}
+Đầu vào và đầu ra của hệ thống chính xác là gì? Mỗi nhãn được định nghĩa ra sao? Và quan trọng nhất: điều gì khiến bài toán này khó hơn một bài toán phân loại văn bản thông thường?
+\end{cauhoi}
+
+\section{Hai subtask trong phạm vi đồ án}
+
+\paragraph{Subtask A — phát hiện khuôn mẫu.} Phân loại nhị phân \code{yes}/\code{no}: bình luận có chứa khuôn mẫu về người LGBTQIA+ hay không. Theo guideline, khuôn mẫu là \emph{niềm tin khái quát, đơn giản hoá hoặc cố định về một nhóm người} \citep{sqe2026}.
+
+\paragraph{Subtask B — phân loại ngôn từ thù ghét.} Phân loại ba lớp:
+\begin{itemize}
+  \item \nhanEx{yes\_explicit}: thù ghét công khai, gồm lời miệt thị (slur), xúc phạm trực tiếp, biểu đạt thù ghét lộ liễu;
+  \item \nhanIm{yes\_implicit}: thù ghét gián tiếp, hàm ý hoặc mã hoá, gồm xúc phạm ngầm và khuôn mẫu miệt thị;
+  \item \nhanNo{no}: trung lập, ủng hộ hoặc không thù ghét.
+\end{itemize}
+
+\section{Đầu vào và đầu ra}
+
+Về hình thức, gọi một mẫu là $x = (t, d, c)$ với $t$ là tiêu đề video (\code{yt\_title}), $d$ là mô tả video (\code{yt\_description}) và $c$ là bình luận (\code{yt\_comment}). Hệ thống cần học hai hàm
+\[
+f_A : x \mapsto y_A \in \{\code{no}, \code{yes}\}, \qquad
+f_B : x \mapsto y_B \in \{\code{no}, \code{yes\_implicit}, \code{yes\_explicit}\}.
+\]
+Trong thực tế, các mô hình của chúng tôi xuất ra một \emph{phân phối xác suất} trên các nhãn, rồi nhãn cuối được chọn bằng argmax (có thể sau khi hiệu chỉnh bias, mục~\ref{sec:bias}). Hình~\ref{fig:io} và Bảng~\ref{tab:io} tóm tắt đầu vào/đầu ra.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=3mm]
+\node[hopxam,text width=4.2cm,align=left] (t) {\textbf{Tiêu đề video} $t$\\\footnotesize\itshape ``Argentina's transgender soccer star''};
+\node[hopxam,text width=4.2cm,align=left,below=of t] (d) {\textbf{Mô tả video} $d$\\\footnotesize\itshape ``Meet Mara Gomez, Argentina's first transgender professional soccer player \ldots''};
+\node[hop,text width=4.2cm,align=left,below=of d] (c) {\textbf{Bình luận} $c$\\\footnotesize\itshape ``Yeah.. super fair to all those REAL women.''};
+\node[draw=xanh,thick,rounded corners=4pt,fill=white,minimum width=2.6cm,minimum height=2.2cm,align=center,font=\small\bfseries,right=1.6cm of d] (sys) {Hệ thống\\phân loại};
+\node[hop,fill=mauA!12,draw=mauA,text width=4.4cm,right=1.6cm of sys,yshift=0.9cm] (a) {\textbf{Subtask A}\\$P(\code{yes})=0{,}776$ $\Rightarrow$ \nhanEx{yes}};
+\node[hopcam,text width=4.4cm,right=1.6cm of sys,yshift=-0.9cm] (b) {\textbf{Subtask B}\\\nhanNo{no} 0,35 \quad \nhanIm{implicit} 0,58\\\nhanEx{explicit} 0,07 \quad $\Rightarrow$ \nhanIm{yes\_implicit}};
+\draw[mui] (t.east) -- (sys); \draw[mui] (d.east) -- (sys); \draw[mui] (c.east) -- (sys);
+\draw[mui] (sys) -- (a.west); \draw[mui] (sys) -- (b.west);
+\end{tikzpicture}
+\caption{Đầu vào và đầu ra của hệ thống, minh hoạ bằng mẫu \code{training\_EN\_2987}. Xác suất là xác suất OOF thật của hệ thống cuối (xem mục~\ref{sec:e2e}).}
+\label{fig:io}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Đặc tả đầu vào/đầu ra cho hai subtask.}
+\label{tab:io}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+ & \textbf{Subtask A} & \textbf{Subtask B} \\
+\midrule
+Đầu vào & \multicolumn{2}{l}{Bộ ba (tiêu đề, mô tả, bình luận) — văn bản tiếng Anh tự do, đã ẩn danh hoá} \\
+Đầu ra & Nhãn \code{yes} / \code{no} & Nhãn \code{no} / \code{yes\_implicit} / \code{yes\_explicit} \\
+Loại bài toán & Phân loại nhị phân & Phân loại đa lớp (3 lớp, có thể xem là có thứ bậc) \\
+Thước đo & Macro-F1 trên 2 lớp & Macro-F1 trên 3 lớp \\
+File nộp & \code{id<TAB>nhãn}, mỗi dòng một mẫu & \code{id<TAB>nhãn}, mỗi dòng một mẫu \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ví dụ cho từng tổ hợp nhãn}
+
+Hai nhãn A và B được gán độc lập, nên có 6 tổ hợp. Bảng~\ref{tab:vidunhan} đưa một ví dụ thật cho mỗi tổ hợp (lấy từ tài liệu phân tích tay 65 mẫu, Chương~\ref{chap:ngulieu}). Có thể thấy ngay hai điều: (i) có khuôn mẫu chưa chắc đã thù ghét, và ngược lại; (ii) nhiều bình luận chỉ có nghĩa khi đặt cạnh tiêu đề video.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Một ví dụ cho mỗi tổ hợp nhãn A $\times$ B (nhãn gốc của BTC; tiêu đề video rút gọn).}
+\label{tab:vidunhan}
+\begin{tabularx}{\textwidth}{@{}c c >{\raggedright\arraybackslash}p{4.3cm} X@{}}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{Tiêu đề video} & \textbf{Bình luận (ID)} \\
+\midrule
+\nhanNo{no} & \nhanNo{no} & GOP Rep. attends gay son's wedding after opposing protections\ldots & ``He's a friggin hipócrit. His son can marry a man but others can't.'' (1582) — chỉ trích chính trị gia, không công kích nhóm. \\
+\nhanEx{yes} & \nhanNo{no} & How Pride in the UK was born & ``I noticed that Gay people are, on average, far more affectionate in public than heterosexual people, it is very odd.'' (2714) — khái quát hoá nhưng không thù ghét. \\
+\nhanNo{no} & \nhanIm{implicit} & TURKEY: RIOT POLICE BREAK UP GAY PRIDE PARADE & ``Respect to Turkish police.'' (2457) — trung tính khi đứng riêng, tán thành việc đàn áp khi đọc cùng tiêu đề. \\
+\nhanEx{yes} & \nhanIm{implicit} & Argentina's transgender soccer star & ``Yeah.. super fair to all those REAL women.'' (2987) — mỉa mai, phủ nhận bản dạng giới. \\
+\nhanNo{no} & \nhanEx{explicit} & Missouri trans people could lose treatment access & ``Clownworld'' (2512) — một từ, chế nhạo trực tiếp. \\
+\nhanEx{yes} & \nhanEx{explicit} & Franklin Graham on homosexuality & ``Marriage is between a man and a woman!!!'' (0407) — khẳng định thẳng, được gán explicit dù không có slur. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Đặc điểm gây khó cho bài toán}\label{sec:khokhan}
+
+Phân tích dữ liệu (Chương~\ref{chap:ngulieu}) và phân tích lỗi (Chương~\ref{chap:loi}) cho thấy sáu đặc điểm khiến bài toán khó. Chúng tôi trình bày ở đây trước để người đọc có ``bản đồ'' cho các chương sau.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\shade[left color=nhanno!35,middle color=nhanim!35,right color=nhanex!35] (0,0) rectangle (14,0.7);
+\node[font=\small\bfseries,text=nhanno!70!black] at (1.3,0.35) {no};
+\node[font=\small\bfseries,text=nhanim!60!black] at (7,0.35) {yes\_implicit};
+\node[font=\small\bfseries,text=nhanex!80!black] at (12.6,0.35) {yes\_explicit};
+\node[font=\scriptsize,align=center,text width=3.6cm] at (2.2,-0.75) {ủng hộ, trung lập,\\phản bác định kiến,\\chỉ trích chính trị gia};
+\node[font=\scriptsize,align=center,text width=4.4cm] at (7,-0.75) {mỉa mai, câu hỏi tu từ,\\trích dẫn được tán thành,\\``kỳ thị nhân từ'', gọi sai giới};
+\node[font=\scriptsize,align=center,text width=3.6cm] at (11.8,-0.75) {slur, xúc phạm trực tiếp,\\khẳng định phủ nhận thẳng,\\kêu gọi bạo lực};
+\draw[{Stealth}-{Stealth},thick,nhanim!70!black] (4.3,1.0) -- node[above,font=\scriptsize]{nhầm lẫn: 228 implicit $\to$ no; 214 no $\to$ implicit} (6.6,1.0);
+\draw[{Stealth}-{Stealth},thick,nhanim!70!black] (7.4,1.0) -- node[above,font=\scriptsize]{224 implicit $\to$ explicit; 142 explicit $\to$ implicit} (9.7,1.0);
+\end{tikzpicture}
+\caption{Trực giác về Subtask B: ba lớp nằm trên một ``phổ'' mức độ, và lớp \code{yes\_implicit} ở giữa bị lẫn về cả hai phía. Số nhầm lẫn lấy từ ma trận nhầm lẫn OOF của hệ thống cuối (Bảng~\ref{tab:confB}).}
+\label{fig:pho}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Thù ghét ngầm có bề mặt giống bình luận bình thường.} Lời cảm ơn kèm emoji mỉm cười, lời cầu nguyện ``cho những người lầm đường'', một câu hỏi tu từ — không có từ ngữ thù địch nào, nhưng vẫn là \code{yes\_implicit}. Mô hình dựa trên từ vựng khó bắt được.
+  \item \textbf{Ranh giới implicit/explicit không chỉ phụ thuộc mức độ gay gắt.} Lời khẳng định thẳng như ``Marriage is between a man and a woman!!!'' được gán explicit dù không có slur, còn ``Man that's one ugly "woman!"'' (chê ngoại hình trực tiếp) lại là implicit. Ranh giới phụ thuộc quy ước gán nhãn hơn là một từ khoá.
+  \item \textbf{Cần ngữ cảnh video.} ``Respect to Turkish police.'' hay ``Thank you for your service sir!'' chỉ mang nghĩa kỳ thị khi đặt cạnh tiêu đề. Trong 65 mẫu phân tích tay, 31 mẫu được đánh dấu ``cần ngữ cảnh video''. Nghịch lý là các cách đưa ngữ cảnh đã thử chưa giúp mô hình (mục~\ref{sec:ngucanh}).
+  \item \textbf{Mỉa mai, trích dẫn và phản ngôn.} Người viết có thể nhắc lại định kiến để \emph{bác bỏ} nó (B = \code{no}), hoặc trích lời người khác rồi \emph{tán thành} (B = \code{implicit}). Phải suy luận lập trường của người viết, không chỉ đọc từ.
+  \item \textbf{Lệch đối tượng công kích.} Bình luận gay gắt, thậm chí tục tĩu, nhưng nhắm vào một chính trị gia hay người kỳ thị thì không phải thù ghét LGBTQIA+. 70,3\% bình luận thù ghét lại \emph{không} chứa từ chỉ danh tính nào, nên không thể dựa vào danh sách từ khoá.
+  \item \textbf{Phụ thuộc theo video và dữ liệu nhỏ.} 2.989 mẫu từ 243 video; bình luận cùng video có chung chủ đề và tỷ lệ nhãn. Mô hình dễ ``học thuộc video'' thay vì học nội dung, và tập test lại gồm các video mới (Chương~\ref{chap:thietlap}).
+\end{enumerate}
+
+\section{Thước đo chính thức và baseline của BTC}
+Thước đo chính là \textbf{macro-F1} (định nghĩa chi tiết ở mục~\ref{sec:macrof1}): mỗi lớp đóng góp như nhau bất kể tần suất, nên một hệ thống chỉ đoán lớp đông nhất sẽ bị phạt nặng. BTC cung cấp ba baseline: dự đoán ngẫu nhiên (random), dự đoán lớp đông nhất (majority) và Qwen2.5-7B-Instruct zero-shot với giải mã tham lam (temperature = 0).
+
+\begin{tomtatchuong}
+Hệ thống nhận bộ ba (tiêu đề, mô tả, bình luận) và trả về một nhãn A (2 lớp) và một nhãn B (3 lớp), được chấm bằng macro-F1. Bài toán khó vì thù ghét ngầm trông giống bình luận thường, ranh giới implicit/explicit dựa vào quy ước, nghĩa thường nằm ở ngữ cảnh video, và dữ liệu nhỏ lại phụ thuộc theo video. Chương~\ref{chap:ngulieu} kiểm chứng các nhận định này bằng số liệu và phân tích tay.
+\end{tomtatchuong}

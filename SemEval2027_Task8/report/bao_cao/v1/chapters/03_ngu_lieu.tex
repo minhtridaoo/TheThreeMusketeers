@@ -1,0 +1,241 @@
+\chapter{Ngữ liệu}\label{chap:ngulieu}
+
+\section{Nguồn gốc và mô tả}
+
+Ngữ liệu là bộ \textbf{StereoQueerEval} của SemEval-2027 Task~8 \citep{sqe2026guidelines}. BTC thu thập bình luận từ YouTube qua YouTube Data API v3, trên các kênh tin tức và truyền thông, bằng một bộ từ khoá liên quan đến LGBTQIA+, rồi gán nhãn cho ba subtask. Thông tin định danh đã được ẩn danh hoá: tên kênh thay bằng \lb{[CHANNEL]}, đường dẫn thay bằng \lb{[URL]}. Dữ liệu chỉ được cấp sau khi người tham gia đồng ý với thoả thuận sử dụng dữ liệu của BTC; đồ án không phân phối lại dữ liệu gốc.
+
+Tệp huấn luyện tiếng Anh \tep{StereoQueerEval_EN_training.tsv} có các cột ở Bảng~\ref{tab:cot}.
+
+\begin{table}[H]
+\centering\small
+\caption{Các cột trong tệp huấn luyện tiếng Anh.}\label{tab:cot}
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}
+\toprule
+Cột & Ý nghĩa \\
+\midrule
+\lb{StereoQueerEval_id} & Mã mẫu, dạng \lb{training_EN_0001} \\
+\lb{yt_title} & Tiêu đề video \\
+\lb{yt_description} & Mô tả video \\
+\lb{yt_comment} & Bình luận — đầu vào chính \\
+\lb{stereotype} & Nhãn Subtask A: \lb{yes} / \lb{no} \\
+\lb{hate_speech} & Nhãn Subtask B: \lb{no} / \lb{yes_implicit} / \lb{yes_explicit} \\
+\lb{target} & Nhãn Subtask C (loại đích cá nhân/nhóm và danh tính, ví dụ \lb{group_t}); chỉ có ở mẫu thù ghét, chỉ dùng để mô tả \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Thống kê tổng quan}
+
+Tập huấn luyện tiếng Anh có 2.989 bình luận từ 243 video; theo hướng dẫn của BTC, tập test tiếng Anh có 743 mẫu (Bảng~\ref{tab:quymo}). Mỗi video có trung vị 12 bình luận. Trung vị độ dài bình luận là 24 token, của mô tả video là 88 token (đếm bằng tokenizer XLM-R ở bước EDA).
+
+\begin{table}[H]
+\centering\small
+\caption{Quy mô dữ liệu tiếng Anh.}\label{tab:quymo}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Ngôn ngữ & Mẫu huấn luyện & Số video & Mẫu test (theo hướng dẫn BTC) \\
+\midrule
+Tiếng Anh (EN) & 2.989 & 243 & 743 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Phân phối nhãn ở Bảng~\ref{tab:phanphoi} tương đối cân bằng: A có 44,4\% \lb{yes}; ở B, hai lớp thù ghét chiếm tổng cộng 52,9\%, mỗi lớp khoảng một phần tư.
+
+\begin{table}[H]
+\centering\small
+\caption{Phân phối nhãn trên tập huấn luyện tiếng Anh.}\label{tab:phanphoi}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Subtask & Nhãn & Số mẫu & Tỷ lệ \\
+\midrule
+A & \lb{no} & 1.663 & 55,6\% \\
+A & \lb{yes} & 1.326 & 44,4\% \\
+\midrule
+B & \lb{no} & 1.407 & 47,1\% \\
+B & \lb{yes_implicit} & 772 & 25,8\% \\
+B & \lb{yes_explicit} & 810 & 27,1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Phân tích tay 65 mẫu ngữ liệu}\label{sec:65mau}
+
+Để hiểu dữ liệu ở mức từng bình luận, nhóm phân tích thủ công 65 mẫu. Toàn bộ bảng chi tiết (bình luận gốc, tiêu đề video, nhãn, hiện tượng, độ khó và nhận xét cho từng mẫu) được trình bày trong \textbf{tài liệu đính kèm} \emph{“Phân tích tay 65 mẫu ngữ liệu”} (\tep{report/phan_tich_65_mau/phan_tich_65_mau.pdf}, kèm tệp dữ liệu \tep{samples_65.csv}). Mục này tóm tắt phương pháp và các phát hiện chính.
+
+\subsection{Cách chọn mẫu}
+\begin{enumerate}
+  \item \textbf{Hạn mức theo ô A $\times$ B.} Mỗi ô trong 6 ô nhãn đều có từ 8 đến 14 mẫu; các ô hiếm và lớp \lb{yes_implicit} được lấy nhiều hơn tỷ lệ thật để dễ quan sát.
+  \item \textbf{Dò ứng viên tự động.} Một script lọc ứng viên theo từ khoá và độ dài (slur, từ ngữ tôn giáo, dấu hiệu mỉa mai, bình luận ngắn không có từ chỉ danh tính, bình luận rất ngắn hoặc rất dài), rút ngẫu nhiên với seed cố định 2027.
+  \item \textbf{Đọc và chọn tay} cùng tiêu đề, mô tả video; ưu tiên mẫu minh hoạ khuôn mẫu ngầm, mỉa mai, trích dẫn Kinh Thánh, slur, mẫu cần ngữ cảnh, mẫu có nhãn gây tranh luận.
+  \item \textbf{Tận dụng phân tích lỗi:} 21 mẫu lấy từ 30 mẫu lỗi đã ghi chú tay ở Chương~\ref{chap:loi}, chuyển trọng tâm từ “vì sao mô hình sai” sang “vì sao nhãn là như vậy”.
+  \item \textbf{Kiểm tra:} script đối chiếu nhãn từng mẫu với tệp TSV gốc và kiểm lại các số đếm được nhắc trong nhận xét.
+\end{enumerate}
+
+\begin{ghichu}
+\textbf{65 mẫu không phải mẫu ngẫu nhiên đại diện.} Chúng được chọn vì thú vị, khó hoặc gây tranh luận; các tỷ lệ trong 65 mẫu chỉ có giá trị minh hoạ định tính, không dùng để suy ra phân phối của toàn bộ dữ liệu hay tỷ lệ lỗi của mô hình.
+\end{ghichu}
+
+\subsection{Thống kê 65 mẫu}
+
+Bảng~\ref{tab:65nhan} và Bảng~\ref{tab:65axb} so sánh phân bố nhãn trong 65 mẫu với toàn bộ dữ liệu. Ô A = \lb{no}, B = \lb{yes_explicit} được lấy quá mức 2,3 lần (12,3\% so với 5,4\%), còn ô phổ biến nhất A = \lb{no}, B = \lb{no} chỉ chiếm 20,0\% trong 65 mẫu so với 38,4\% trong dữ liệu.
+
+\begin{table}[H]
+\centering\small
+\caption{Phân bố nhãn A và B trong 65 mẫu so với toàn bộ 2.989 mẫu (“Hệ số” = tỷ lệ trong 65 mẫu / tỷ lệ thật).}\label{tab:65nhan}
+\resizebox{\linewidth}{!}{\input{tables/bang_thong_ke_nhan.tex}}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Phân bố theo ô A $\times$ B: số mẫu (tỷ lệ) trong 65 mẫu và trong toàn bộ dữ liệu.}\label{tab:65axb}
+\resizebox{\linewidth}{!}{\input{tables/bang_o_AxB.tex}}
+\end{table}
+
+Mỗi mẫu được gán tay một hoặc nhiều nhãn hiện tượng (Bảng~\ref{tab:hientuong}) và một mức độ khó (Bảng~\ref{tab:dokho}): \emph{Dễ} — dấu hiệu bề mặt rõ; \emph{TB} — cần đọc kỹ hoặc cần tiêu đề nhưng nhãn không gây tranh cãi; \emph{Khó} — phải suy luận lập trường, hàm ý, mỉa mai hoặc nhãn có thể tranh luận.
+
+\begingroup\small
+\input{tables/bang_hien_tuong.tex}
+\endgroup
+
+\begin{table}[H]
+\centering\small
+\caption{Độ khó (đánh giá chủ quan của nhóm) theo ô A $\times$ B trong 65 mẫu.}\label{tab:dokho}
+\input{tables/bang_do_kho.tex}
+\end{table}
+
+\subsection{Ví dụ tiêu biểu theo ô nhãn}
+
+Bảng~\ref{tab:65vidu} trích 13 mẫu tiêu biểu (bình luận nguyên văn, slur đã che, emoji thay bằng mô tả).
+
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.9cm}p{1.6cm}p{6.1cm}p{5.9cm}@{}}
+\caption{Một số mẫu tiêu biểu trong 65 mẫu phân tích tay (N = \lb{no}, I = \lb{yes_implicit}, E = \lb{yes_explicit}).}\label{tab:65vidu}\\
+\toprule
+ID & A / B & Video $\rightarrow$ bình luận & Nhận xét \\
+\midrule
+\endfirsthead
+\toprule
+ID & A / B & Video $\rightarrow$ bình luận & Nhận xét \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+0547 & no / N & \textit{Uganda bans identifying as LGBT\ldots} $\rightarrow$ “Why can't gay people just live in peace? [\ldots] F*ck all you disgusting homophobes.” & Từ tục, xúc phạm nhưng đích là người kỳ thị; nội dung bênh vực. Bẫy cho mô hình học theo độ thô tục. \\
+1945 & no / N & \textit{The moment after US Supreme court same-sex marriage decision} $\rightarrow$ “"Every child deserves a mom and a dad" As a dude with another dude, \ldots child? in this economy? You bigots [\ldots]” & Phản ngôn: trích khẩu hiệu chứa khuôn mẫu để bác bỏ (nhắc lại khác với sử dụng). \\
+2457 & no / I & \textit{TURKEY: RIOT POLICE BREAK UP GAY PRIDE PARADE} $\rightarrow$ “Respect to Turkish police.” & Trung tính khi đứng một mình; chỉ thành tán thành đàn áp khi đặt cạnh tiêu đề. \\
+1240 & no / I & \textit{The 99-year-old transgender war veteran} $\rightarrow$ “Thank you for your service sir!” & Lời cảm ơn lịch sự nhưng gọi sai giới một phụ nữ chuyển giới; nhãn phụ thuộc hoàn toàn vào ngữ cảnh, có thể tranh luận. \\
+2751 & no / I & \textit{Self-described 'straight guy from Oklahoma' tricks out truck for Pride} $\rightarrow$ “[emoji mỉm cười] I felt unwell all morning, but after listening to Cody story, I vomited and felt remarkably better [\ldots]” & Mỉa mai bằng bề mặt tích cực (emoji, lời cảm ơn). \\
+2399 & no / E & \textit{World's ‘first openly gay imam’ shot dead\ldots} $\rightarrow$ “[emoji cười ra nước mắt ×3] this is to funny gay Iman” & Cười cợt trước cái chết: thù ghét không kèm khuôn mẫu. \\
+2512 & no / E & \textit{Missouri trans people could lose treatment access} $\rightarrow$ “Clownworld” & Một từ duy nhất; ý nghĩa dồn vào ẩn dụ và ngữ cảnh. \\
+2714 & yes / N & \textit{How Pride in the UK was born} $\rightarrow$ “I noticed that Gay people are, on average, far more affectionate in public than heterosexual people, it is very odd.” & Khuôn mẫu không kèm thù ghét. \\
+2987 & yes / I & \textit{Argentina's transgender soccer star} $\rightarrow$ “Yeah.. super fair to all those REAL women.” & Mỉa mai (“super fair”), viết hoa “REAL” để phủ nhận bản dạng; không có từ miệt thị. Dùng làm ví dụ end-to-end ở mục~\ref{sec:e2e}. \\
+1675 & yes / I & \textit{TRANSGENDER FMR NAVY SEAL- PURGING THE FEMININE} $\rightarrow$ “Man that's one ugly "woman!"” & Chê ngoại hình trực tiếp kèm ngoặc kép quanh từ chỉ giới; ranh giới implicit/explicit mỏng. \\
+1828 & yes / I & \textit{Vatican hosts first Catholic LGBTQ pilgrimage} $\rightarrow$ “[\ldots] Let us not condemn but rather pray for these misguided people.” & Kỳ thị nhân từ: bề mặt ôn hoà, hàm ý lệch lạc. \\
+0407 & yes / E & \textit{Franklin Graham on homosexuality} $\rightarrow$ “Marriage is between a man and a woman!!!” & Khẳng định thẳng, không có slur nhưng nhất quán được gán explicit. \\
+2603 & yes / E & \textit{GOP Congresswoman uses anti-trans slur in House hearing} $\rightarrow$ “Oh come on. Tr*nny is not a slur. Stop being so sensitive. [\ldots]” & Slur kèm phủ nhận bản dạng giới: explicit điển hình. \\
+\end{longtable}
+\endgroup
+
+\subsection{Các hiện tượng quan sát được}
+\begin{enumerate}
+  \item \textbf{Ngữ cảnh video thường quyết định nhãn.} Nhiều bình luận gần như trung tính khi đứng một mình (\mau{2457}, \mau{1240}, ba emoji cười ở \mau{2399}). Chiều ngược lại cũng có: \cmt{impeach} (\mau{1250}) chỉ được hiểu là phản đối chính trị nhờ tiêu đề.
+  \item \textbf{Ranh giới implicit/explicit không hoàn toàn nhất quán.} Lời \emph{khẳng định thẳng} (“là đàn ông”, “hôn nhân chỉ giữa nam và nữ”) thường được gán explicit dù không có slur — cả 6 bình luận ngắn mang ý “hôn nhân chỉ giữa nam và nữ” đều là A = \lb{yes}, B = explicit; còn lời \emph{ám chỉ} (đại từ, dấu ngoặc kép, ẩn dụ) thường là implicit. Tuy vậy, có những cặp gần nghĩa nhưng khác nhãn (\mau{0976} explicit so với \mau{2457} implicit).
+  \item \textbf{Ranh giới implicit/no} nằm ở mỉa mai, câu hỏi tu từ và kỳ thị nhân từ (\mau{2751}, \mau{1828}). Nhóm đánh dấu 16/65 mẫu là \emph{nhãn gây tranh luận}, phần lớn ở ranh giới của lớp implicit.
+  \item \textbf{Độc hại bề mặt không đồng nghĩa với thù ghét.} Lời lẽ gay gắt nhắm vào người kỳ thị, chính trị gia hay hành vi của một cá nhân đều là B = \lb{no}; 8/8 mẫu phản ngôn là B = \lb{no}, nhưng nhãn A của chúng chia đôi (4 \lb{yes}, 4 \lb{no}).
+  \item \textbf{Slur không đủ và cũng không cần.} 8/9 mẫu có slur là explicit, nhưng slur có thể xuất hiện trong phản ngôn; biệt danh mã hoá như “alphabet mafia” cũng được gán explicit.
+  \item \textbf{A và B liên quan nhưng không trùng nhau:} có khuôn mẫu không thù ghét (\mau{2714}) và thù ghét không khuôn mẫu (\mau{2399}).
+\end{enumerate}
+
+Các phát hiện này được dùng làm cơ sở cho mục “đặc điểm gây khó” (mục~\ref{sec:khokhan}) và được đối chiếu với lỗi của hệ thống ở Chương~\ref{chap:loi}.
+
+% =====================================================================
+\section{Phân tích khám phá dữ liệu (EDA)}\label{sec:eda}
+
+\subsection{Phân phối nhãn}
+Hình~\ref{fig:eda-nhan} minh hoạ phân phối nhãn của Bảng~\ref{tab:phanphoi}. Vì không lớp nào quá hiếm, nhóm không dùng lấy mẫu lại; trọng số lớp chỉ được thử như một biến thể (mục~\ref{sec:mt}). Hình~\ref{fig:eda-ngonngu} cho thấy tỷ lệ nhãn B khá giống nhau giữa ba ngôn ngữ, còn tỷ lệ khuôn mẫu ở tiếng Anh cao hơn tiếng Ý và tiếng Hà Lan; hình này chỉ mang tính tham khảo vì các ngôn ngữ khác nằm ngoài phạm vi.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{01_label_distribution_en.png}
+\caption{Phân phối nhãn Subtask A và B trên tập huấn luyện tiếng Anh.}\label{fig:eda-nhan}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{02_label_share_by_lang.png}
+\caption{Tỷ lệ nhãn A và B theo ngôn ngữ trong tập huấn luyện của BTC (chỉ để tham khảo).}\label{fig:eda-ngonngu}
+\end{figure}
+
+\subsection{Quan hệ giữa A và B}\label{sec:eda-ab}
+Hai nhãn liên quan chặt: hệ số Cramér's V giữa A và B là 0,528. Tỷ lệ có khuôn mẫu tăng theo lớp B: \lb{no} 18,5\%, \lb{yes_implicit} 53,9\%, \lb{yes_explicit} 80,2\% (Hình~\ref{fig:eda-ab}). Như vậy, tín hiệu A giúp tách thù ghét khỏi không thù ghét nhiều hơn là tách implicit khỏi explicit. Đây là cơ sở để thử học đa nhiệm (mục~\ref{sec:mt}) và stacking có dùng xác suất A cho B (mục~\ref{sec:stacking}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{03_AB_crosstab_en.png}
+\caption{Bảng chéo A $\times$ B: số mẫu và tỷ lệ có khuôn mẫu trong từng lớp B.}\label{fig:eda-ab}
+\end{figure}
+
+\subsection{Đích công kích}
+Theo thống kê EDA, 22,5\% mẫu có đích công kích là một cá nhân; về danh tính bị nhắm tới, \lb{t} (người chuyển giới) chiếm 42,9\% và \lb{lgbtqia+} chiếm 25,8\%. Hình~\ref{fig:eda-target} cho thấy \lb{group_t} là nhãn đích phổ biến nhất. Đáng chú ý, 70,3\% bình luận thù ghét không chứa từ chỉ danh tính nào, nên phương pháp chỉ dựa vào từ khoá danh tính sẽ không đủ.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{04_target_top_en.png}
+\caption{Mười nhãn đích (target) phổ biến nhất trong các mẫu thù ghét.}\label{fig:eda-target}
+\end{figure}
+
+\subsection{Cấu trúc theo video}
+Số bình luận mỗi video dao động lớn, trung vị 12 (Hình~\ref{fig:eda-video}a). Tỷ lệ thù ghét theo video trải rộng từ 0\% đến gần 100\% (Hình~\ref{fig:eda-video}b): một số video gần như chỉ có bình luận thù ghét, số khác gần như không có. Chỉ cần dùng tỷ lệ nhãn của các bình luận khác cùng video (leave-one-out) đã đạt macro-F1 A 0,615 và B 0,485, cao hơn nhiều baseline đa số (A 0,357; B 0,213). Đây là bằng chứng chính cho việc chia fold theo video (mục~\ref{sec:theovideo}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.68\linewidth]{05_comments_per_video_en.png}\caption{Số bình luận mỗi video (243 video).}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.68\linewidth]{06_hate_rate_per_video_en.png}\caption{Tỷ lệ bình luận thù ghét theo video (video có ít nhất 5 bình luận).}
+\end{subfigure}
+\caption{Cấu trúc dữ liệu theo video.}\label{fig:eda-video}
+\end{figure}
+
+\subsection{Độ dài văn bản}
+Hình~\ref{fig:eda-len} (trái) cho thấy phần lớn bình luận nằm dưới 128 token của roberta-base, nhưng khi ghép thêm mô tả video thì đa số input vượt 128 token và một phần vượt 256 token; đây là lý do các biến thể có mô tả dùng max\_length 256 (mục~\ref{sec:context}). Hình~\ref{fig:eda-len} (phải) cho thấy bình luận \lb{yes_implicit} ngắn hơn một chút (trung vị 19 token, so với 24 ở \lb{no} và 25 ở \lb{yes_explicit}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{07_length_ecdf_en.png}
+\caption{Hàm phân phối tích luỹ thực nghiệm (ECDF) của độ dài: theo kiểu input (trái) và theo nhãn B (phải).}\label{fig:eda-len}
+\end{figure}
+
+\subsection{Từ vựng phân biệt implicit và explicit}
+Hình~\ref{fig:eda-logodds} xếp hạng các n-gram theo z-score log-odds giữa hai lớp thù ghét. Phía explicit là các từ đánh giá trực tiếp và khẳng định bản chất (“disgusting”, “abomination”, “not a”, “a woman”, “mental”). Phía implicit là nhiều từ chức năng (“the”, “to”, “i”, “of course”) và từ theo chủ đề (“hungary”, “rules”, “woke”); từ “channel” có thể đến từ placeholder \lb{[CHANNEL]}. Điều này gợi ý rằng thù ghét ngầm được diễn đạt qua cấu trúc câu và chủ đề hơn là qua từ ngữ đánh giá — một giả thuyết phù hợp với kết quả F1 implicit thấp ở mọi mô hình (Chương~\ref{chap:ketqua}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth]{08_logodds_implicit_vs_explicit_en.png}
+\caption{Các n-gram phân biệt \lb{yes_implicit} và \lb{yes_explicit} theo z-score log-odds.}\label{fig:eda-logodds}
+\end{figure}
+
+% =====================================================================
+\section{Chia 5 fold theo video}\label{sec:fold}
+
+Dữ liệu được chia 5 fold theo nhóm video (seed 48), không video nào nằm ở hai fold. Độ lệch tỷ lệ nhãn tối đa giữa các fold là 0,0011 (Bảng~\ref{tab:fold}). Mọi mô hình trong đồ án dùng nguyên cách chia này.
+
+\begin{table}[H]
+\centering\small
+\caption{Thống kê 5 fold chia theo video.}\label{tab:fold}
+\begin{tabular}{@{}rrrcc@{}}
+\toprule
+Fold & Số mẫu & Số video & A: no / yes & B: no / implicit / explicit \\
+\midrule
+0 & 599 & 49 & 333 / 266 & 282 / 155 / 162 \\
+1 & 599 & 51 & 334 / 265 & 282 / 155 / 162 \\
+2 & 597 & 52 & 332 / 265 & 281 / 154 / 162 \\
+3 & 597 & 50 & 332 / 265 & 281 / 154 / 162 \\
+4 & 597 & 41 & 332 / 265 & 281 / 154 / 162 \\
+\bottomrule
+\end{tabular}
+\end{table}

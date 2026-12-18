@@ -1,0 +1,12 @@
+﻿nhom,nhan,so_mau_65,ti_le_65,so_mau_toan_bo,ti_le_toan_bo,he_so_lay_qua_muc
+A,no,30,46.15,1663,55.64,0.83
+A,yes,35,53.85,1326,44.36,1.21
+B,no,22,33.85,1407,47.07,0.72
+B,yes_implicit,23,35.38,772,25.83,1.37
+B,yes_explicit,20,30.77,810,27.1,1.14
+AxB,no|no,13,20.0,1147,38.37,0.52
+AxB,no|yes_implicit,9,13.85,356,11.91,1.16
+AxB,no|yes_explicit,8,12.31,160,5.35,2.3
+AxB,yes|no,9,13.85,260,8.7,1.59
+AxB,yes|yes_implicit,14,21.54,416,13.92,1.55
+AxB,yes|yes_explicit,12,18.46,650,21.75,0.85

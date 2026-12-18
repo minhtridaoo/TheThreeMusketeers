@@ -1,0 +1,169 @@
+% =====================================================================
+% Báo cáo đồ án CS221 — SemEval-2027 Task 8 StereoQueerEval (Subtask A + B, EN)
+% Biên dịch: latexmk -xelatex main.tex   (hoặc xelatex main.tex ×3)
+% Hình biểu đồ: python scripts/make_figures.py (đọc số liệu thật trong outputs/)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,multirow,tabularx,makecell}
+\usepackage[font=small,labelfont=bf,skip=5pt]{caption}
+\usepackage{subcaption}
+\usepackage{rotating}
+\usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds,decorations.pathreplacing}
+\usepackage[round,authoryear]{natbib}
+\usepackage{etoolbox}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{xurl}
+\usepackage{bookmark}
+
+\setstretch{1.15}
+\setlength{\emergencystretch}{3em}
+\tolerance=2000
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=3pt,parsep=1pt}
+\renewcommand{\arraystretch}{1.15}
+\graphicspath{{figures/}}
+\hypersetup{pdftitle={Báo cáo đồ án CS221 — StereoQueerEval},pdfauthor={Hoàng Minh Triết; Phan Minh Trí}}
+
+% ---------- tên mục bằng tiếng Việt
+\gappto\captionsvietnamese{%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listfigurename}{Danh mục hình}%
+  \renewcommand{\listtablename}{Danh mục bảng}%
+  \renewcommand{\bibname}{Tài liệu tham khảo}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\chaptername}{Chương}%
+  \renewcommand{\appendixname}{Phụ lục}}
+
+% ---------- màu
+\definecolor{xanh}{RGB}{31,78,121}
+\definecolor{xanhnhat}{RGB}{232,239,246}
+\definecolor{camnhat}{RGB}{253,240,226}
+\definecolor{cam}{RGB}{221,107,32}
+\definecolor{xam}{RGB}{105,105,105}
+\definecolor{nhanno}{RGB}{47,133,90}
+\definecolor{nhanim}{RGB}{214,158,46}
+\definecolor{nhanex}{RGB}{197,48,48}
+\definecolor{mauA}{RGB}{43,108,176}
+\definecolor{mauB}{RGB}{221,107,32}
+
+\newcommand{\nhanNo}[1]{\textcolor{nhanno}{\textbf{#1}}}
+\newcommand{\nhanIm}[1]{\textcolor{nhanim!85!black}{\textbf{#1}}}
+\newcommand{\nhanEx}[1]{\textcolor{nhanex}{\textbf{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\tep}[1]{\nolinkurl{#1}}
+\newcommand{\bosung}[1]{\textcolor{red}{\textbf{[CẦN BỔ SUNG: #1]}}}
+\newcommand{\nguon}[1]{\par\vspace{-2pt}{\footnotesize\color{xam}Nguồn số liệu: #1}\par}
+
+% ---------- tiêu đề chương / mục
+\titleformat{\chapter}[display]{\bfseries\color{xanh}}{\large\MakeUppercase{\chaptertitlename}~\thechapter}{4pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\titleformat{\section}{\large\bfseries\color{xanh}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{xanh!80!black}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------- header/footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{xam}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{xam}CS221 — StereoQueerEval}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername~\thechapter. #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- hộp mở / kết chương
+\newtcolorbox{cauhoi}{enhanced,colback=xanhnhat,colframe=xanh,boxrule=0.6pt,arc=2pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,
+  title={Câu hỏi của chương},before skip=4pt,after skip=10pt}
+\newtcolorbox{tomtatchuong}{enhanced,colback=camnhat,colframe=cam,boxrule=0.6pt,arc=2pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,
+  title={Tóm tắt chương},before skip=12pt,after skip=4pt}
+\newtcolorbox{tructiep}[1][Trực giác]{enhanced,colback=white,colframe=xanh!50,boxrule=0.5pt,arc=2pt,
+  left=7pt,right=7pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,coltitle=xanh,colbacktitle=xanhnhat,
+  title={#1},before skip=6pt,after skip=6pt}
+\newtcolorbox{canhbao}{enhanced,colback=red!4,colframe=nhanex!70,boxrule=0.6pt,arc=2pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt}
+
+% ---------- TikZ styles
+\tikzset{
+  hop/.style={draw=xanh,rounded corners=3pt,fill=xanhnhat,align=center,font=\small,inner sep=5pt},
+  hopcam/.style={draw=cam,rounded corners=3pt,fill=camnhat,align=center,font=\small,inner sep=5pt},
+  hopxam/.style={draw=xam,rounded corners=3pt,fill=gray!8,align=center,font=\small,inner sep=5pt},
+  mui/.style={-{Stealth[length=2.4mm]},thick,draw=xam},
+}
+
+\begin{document}
+
+% =====================================================================
+%                              BÌA
+% =====================================================================
+\pagenumbering{gobble}
+\input{chapters/00_bia}
+
+% =====================================================================
+%                         PHẦN ĐẦU
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+\input{chapters/00_phan_dau}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\input{chapters/00_viet_tat}
+
+% =====================================================================
+%                         NỘI DUNG CHÍNH
+% =====================================================================
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{chapters/01_gioi_thieu}
+\input{chapters/02_bai_toan}
+\input{chapters/03_ngu_lieu}
+\input{chapters/04_tien_xu_ly}
+\input{chapters/05_phuong_phap}
+\input{chapters/06_thiet_lap}
+\input{chapters/07_ket_qua}
+\input{chapters/08_phan_tich_loi}
+\input{chapters/09_ket_luan}
+
+\input{chapters/10_tai_lieu}
+
+\appendix
+\input{chapters/11_phu_luc}
+
+\end{document}

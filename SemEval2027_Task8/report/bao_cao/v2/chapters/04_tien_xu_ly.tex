@@ -1,0 +1,99 @@
+% =====================================================================
+\chapter{Tiền xử lý dữ liệu}\label{chap:tienxuly}
+% =====================================================================
+
+\begin{cauhoi}
+Có nên ``làm sạch'' bình luận (chữ thường, bỏ emoji, bỏ dấu câu) như nhiều bài toán phân loại văn bản khác không? Văn bản được biến đổi thế nào trước khi vào từng mô hình, và giới hạn độ dài ảnh hưởng ra sao?
+\end{cauhoi}
+
+\section{Nguyên tắc: tiền xử lý tối thiểu}
+
+Chương~\ref{chap:ngulieu} cho thấy tín hiệu thù ghét ngầm thường nằm ở \emph{cách viết}: viết hoa nhấn mạnh (``REAL women''), dấu ngoặc kép mỉa mai (``ugly "woman!"''), emoji cười trước tin một người bị sát hại, dấu chấm lửng, lỗi chính tả cố ý. Vì vậy chúng tôi \textbf{không} chuyển chữ thường, \textbf{không} bỏ emoji hay dấu câu và \textbf{không} sửa chính tả trước khi đưa vào các mô hình transformer. Tokenizer BPE/SentencePiece của các mô hình này vốn xử lý được chữ hoa, emoji và từ hiếm. Các token ẩn danh của BTC (\code{[CHANNEL]}, \code{[URL]}) được giữ nguyên. Bảng~\ref{tab:tienxuly} tóm tắt các bước áp dụng cho từng họ mô hình.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các bước tiền xử lý áp dụng cho từng họ mô hình.}
+\label{tab:tienxuly}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\toprule
+Họ mô hình & Tiền xử lý \\
+\midrule
+Chung cho mọi mô hình & Đọc TSV ở dạng chuỗi (không để thư viện tự đổi kiểu, không coi chuỗi rỗng là thiếu); gắn \code{video\_id} và fold; kiểm tra đủ 2.989 dòng và mỗi video chỉ thuộc một fold; mã hoá nhãn theo thứ tự cố định (A: \code{no}, \code{yes}; B: \code{no}, \code{yes\_implicit}, \code{yes\_explicit}). \\
+TF-IDF + hồi quy logistic & Mặc định của scikit-learn (chuyển chữ thường, tách từ theo biểu thức chính quy); đặc trưng n-gram từ (1–2) và n-gram ký tự (2–5) bắt được cả lỗi chính tả, từ viết lệch. \\
+RoBERTa, Twitter-RoBERTa-hate & Văn bản gốc $\rightarrow$ tokenizer BPE của mô hình; cắt cụt theo \code{max\_length}. \\
+DeBERTa-v3 & Thêm \textbf{chuẩn hoá Unicode NFKC} trước khi tokenize (mục~\ref{sec:nfkc}). \\
+Qwen2.5-7B-Instruct & Ghép tiêu đề, mô tả, bình luận vào prompt; yêu cầu đầu ra JSON chứa nhãn. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Chuẩn hoá Unicode NFKC cho DeBERTa-v3}\label{sec:nfkc}
+
+Bình luận mạng xã hội chứa nhiều ký tự Unicode ``lạ'': chữ toàn chiều rộng, chữ in đậm/nghiêng kiểu toán học, ký tự trang trí. Tokenizer fast của DeBERTa-v3 (bản transformers 5.x) thiếu bước chuẩn hoá mà tokenizer gốc có, nên sinh token \code{[UNK]} ở \textbf{146/2.989} bình luận. Sau khi chuẩn hoá NFKC — quy các ký tự tương thích về dạng chuẩn (ví dụ chữ cái in đậm kiểu toán học U+1D41F được quy về chữ ``f'' thường, chữ toàn chiều rộng U+FF46 cũng thành ``f'') — con số này giảm còn \textbf{103}. RoBERTa dùng BPE mức byte nên không gặp vấn đề \code{[UNK]}.
+
+\section{Xây dựng input và cắt cụt}\label{sec:catcut}
+
+Để kiểm tra vai trò của ngữ cảnh video, chúng tôi dựng bốn kiểu input cho RoBERTa (Hình~\ref{fig:inputs}). Với kiểu cặp câu, tokenizer tự chèn token ngăn cách \code{</s></s>} giữa hai đoạn và chỉ cắt phần dài hơn khi vượt giới hạn.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  seg/.style={draw,minimum height=0.55cm,font=\scriptsize,inner sep=2pt},
+  lab/.style={font=\small\bfseries,anchor=east}]
+\node[lab] at (-0.2,0) {C0};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] at (0,0) {comment};
+\node[font=\scriptsize,anchor=west] at (11.2,0) {max\_length 128};
+\node[lab] at (-0.2,-0.9) {C1};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c1a) at (0,-0.9) {comment};
+\node[seg,fill=gray!20,minimum width=0.9cm,anchor=west] (c1s) at (c1a.east) {\code{</s></s>}};
+\node[seg,fill=camnhat,minimum width=2.2cm,anchor=west] at (c1s.east) {title};
+\node[font=\scriptsize,anchor=west] at (11.2,-0.9) {max\_length 128};
+\node[lab] at (-0.2,-1.8) {C2};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c2a) at (0,-1.8) {comment};
+\node[seg,fill=gray!20,minimum width=0.9cm,anchor=west] (c2s) at (c2a.east) {\code{</s></s>}};
+\node[seg,fill=camnhat,minimum width=5.4cm,anchor=west] at (c2s.east) {title \;|\; description};
+\node[font=\scriptsize,anchor=west] at (11.2,-1.8) {max\_length 256};
+\node[lab] at (-0.2,-2.7) {C3};
+\node[seg,fill=camnhat,minimum width=1.6cm,anchor=west] (c3t) at (0,-2.7) {title.};
+\node[seg,fill=camnhat,minimum width=4.6cm,anchor=west] (c3d) at (c3t.east) {description.};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c3c) at (c3d.east) {comment};
+\node[font=\scriptsize,anchor=west] at (11.2,-2.7) {max\_length 256};
+\draw[nhanex,thick,dashed] (8.6,-3.1) -- (8.6,-2.3);
+\node[font=\scriptsize,text=nhanex,anchor=north] at (8.6,-3.1) {cắt ở đây $\Rightarrow$ mất cuối comment};
+\end{tikzpicture}
+\caption{Bốn kiểu input cho RoBERTa. Ở C3, bình luận đứng cuối nên bị cắt mất trước tiên khi chuỗi quá dài.}
+\label{fig:inputs}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Tỷ lệ bình luận bị cắt cụt theo kiểu input (tokenizer \code{roberta-base}, đo đúng input mà mô hình nhận).}
+\label{tab:catcut}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Mã & Input & \code{max\_length} & Bình luận bị cắt \\
+\midrule
+C0 & chỉ comment & 128 & 4,5\% \\
+C1 & cặp (comment, title) & 128 & 5,9\% \\
+C2 & cặp (comment, title + description) & 256 & 2,7\% \\
+C3 & ghép thẳng ``title. description. comment'' & 256 & 13,6\% (mất hẳn 8,2\%) \\
+\bottomrule
+\end{tabular}
+\nguon{tính lại ngày 04/12/2026, khớp với thí nghiệm ngữ cảnh. Tỷ lệ token bình luận được giữ lại: C3 82,3\%, C0 90,6\%.}
+\end{table}
+
+Bảng~\ref{tab:catcut} cho thấy cách ghép thẳng (C3) bất lợi rõ: 13,6\% bình luận bị cắt và 8,2\% \emph{mất hẳn}, nghĩa là mô hình chỉ thấy tiêu đề và mô tả. Cách cặp câu với \code{max\_length} 256 (C2) cắt bình luận ít nhất. Chúng tôi sẽ quay lại bảng này khi giải thích kết quả ablation ngữ cảnh (mục~\ref{sec:ngucanh}).
+
+\section{Kiểm tra tính hợp lệ của dự đoán}\label{sec:kiemtraoof}
+
+Tiền xử lý không chỉ ở đầu vào. Mọi tệp dự đoán ngoài fold (OOF) đều đi qua một bộ kiểm tra trước khi được dùng để chọn hệ thống:
+\begin{itemize}
+  \item đủ ID, khớp nhãn vàng, fold và video; không thiếu, không trùng;
+  \item xác suất hữu hạn, nằm trong $[0,1]$, tổng mỗi hàng xấp xỉ 1; nhãn dự đoán khớp argmax;
+  \item các thành phần của một ensemble phải cùng thứ tự ID.
+\end{itemize}
+Chính bộ kiểm tra này đã chặn hai tệp OOF của DeBERTa-v3 chứa NaN ở lượt chạy đầu (mục~\ref{sec:deberta}), tránh việc một mô hình hỏng lặng lẽ đi vào ensemble.
+
+\begin{tomtatchuong}
+Tiền xử lý được giữ tối thiểu để không xoá mất các tín hiệu mỉa mai (chữ hoa, ngoặc kép, emoji). Biến đổi duy nhất trên văn bản là chuẩn hoá NFKC cho DeBERTa-v3 (giảm \code{[UNK]} từ 146 xuống 103 bình luận). Bốn kiểu input C0–C3 được dựng để thử ngữ cảnh video; cách ghép thẳng làm mất hẳn 8,2\% bình luận do cắt cụt. Mọi dự đoán OOF đều được kiểm tra tính hợp lệ trước khi dùng.
+\end{tomtatchuong}

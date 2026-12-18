@@ -6,10 +6,11 @@ Môn học: CS221. Nhóm thực hiện:
 
 | Họ tên | MSSV |
 |---|---|
+| Đào Xuân Minh Trí | 24521826 |
 | Hoàng Minh Triết | 24521847 |
 | Phan Minh Trí | 24521843 |
 
-Giảng viên hướng dẫn: [CẦN BỔ SUNG: tên giảng viên]
+Giảng viên hướng dẫn: TS. Nguyễn Trọng Chỉnh · Lớp: CS221.R12
 
 ---
 

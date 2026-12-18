@@ -10,7 +10,7 @@ Hạn: **báo cáo môn CS221 23/01/2027** (báo cáo + thuyết trình, tách k
 
 ### A. Báo cáo môn CS221 — `SemEval2027_Task8/report/BAO_CAO_P5_NHAP.md`
 - [ ] **A1. User đọc lại toàn bộ báo cáo một lượt** (bản nháp do Claude/agent viết; mới kiểm số liệu, chưa ai đọc trọn). Ghi các chỗ muốn sửa → session sửa. *Làm sớm nhất.*
-- [ ] **A2. Điền 5 chỗ `[CẦN BỔ SUNG]`** (tìm bằng grep): (1) tên giảng viên; (2) quy cách môn – độ dài, mẫu, định dạng file, lịch thuyết trình; (3) có che từ xúc phạm trong ví dụ mục 6 không; (4) quy cách nộp Codabench (điền sau mục B1); (5) bài tổng quan task của BTC (khi BTC công bố – để trống được nếu chưa có trước 23/01).
+- [ ] **A2. Điền 5 chỗ `[CẦN BỔ SUNG]`** (tìm bằng grep): (1) ~~tên giảng viên~~ (xong 18/12: TS. Nguyễn Trọng Chỉnh, lớp CS221.R12); (2) quy cách môn – độ dài, mẫu, định dạng file, lịch thuyết trình; (3) có che từ xúc phạm trong ví dụ mục 6 không; (4) quy cách nộp Codabench (điền sau mục B1); (5) bài tổng quan task của BTC (khi BTC công bố – để trống được nếu chưa có trước 23/01).
 - [ ] **A3. Chuyển định dạng nộp** theo quy cách môn (Word `.docx` hoặc LaTeX/PDF). Hình: `report/figures/pipeline.png|pdf|svg`, `outputs/eda/figures/`, `outputs/error_analysis/p3/cb5eac3ee1b2/`, `outputs/results/context_ablation.png`, `outputs/results/llm_confusion_fold0.png`. Đổi đường dẫn tương đối cho khớp file xuất.
 - [ ] **A4. Slide thuyết trình** (user: làm sau, nên xong trước ~18/01). Nguồn: báo cáo P5 + hình ở trên. Hỏi user thời lượng và mẫu slide của môn.
 - [ ] **A5. Chốt báo cáo trước ~10/01** để tháng 01 dành cho chạy test và slide. Nếu kịp có điểm Codabench trước 23/01 thì bổ sung mục 7.4 (không bắt buộc).
@@ -31,7 +31,7 @@ Hạn: **báo cáo môn CS221 23/01/2027** (báo cáo + thuyết trình, tách k
 - Mỗi mốc: thêm WORKLOG, đồng bộ HANDOFF (mục 0) + ROADMAP (mục 1, sơ đồ mục 3) + README. Tick `[x]` trong danh sách này khi xong.
 
 ## 0e. Trạng thái mới nhất — tối 04/12/2026: RECIPE ĐÃ ĐÓNG BĂNG
-- **Hạn môn (user báo 04/12):** nộp báo cáo môn CS221 **23/01/2027**; báo cáo + thuyết trình là việc riêng, tách khỏi việc thi SemEval. Nhóm: Hoàng Minh Triết (24521847), Phan Minh Trí (24521843). Kỳ thi BTC 10–31/01 trùng hạn → báo cáo môn dùng điểm phát triển + diễn tập; nên chốt báo cáo trước 10/01 để tháng 01 dành cho chạy test và slide.
+- **Hạn môn (user báo 04/12):** nộp báo cáo môn CS221 **23/01/2027**; báo cáo + thuyết trình là việc riêng, tách khỏi việc thi SemEval. Nhóm (cập nhật 18/12): Đào Xuân Minh Trí (24521826, đứng đầu danh sách), Hoàng Minh Triết (24521847), Phan Minh Trí (24521843). Kỳ thi BTC 10–31/01 trùng hạn → báo cáo môn dùng điểm phát triển + diễn tập; nên chốt báo cáo trước 10/01 để tháng 01 dành cho chạy test và slide.
 - **Diễn tập 2 xong và đã nhập** (`outputs/p82_rehearsal_v2/`): fold 0 held-out A **0,7474**, B **0,6317** (mốc OOF 0,7523 / 0,6322); trung bình đều A 0,7545, không bias B 0,6402.
 - **Quyết định theo quy tắc đặt trước 27/10:** A chênh −0,0071, B chênh −0,0085 (ngưỡng −0,01) → giữ stacking A, giữ bias B. `recipe.json` có khối `freeze`; A/B không đổi. Sao lưu `outputs/audit/2026-12-04-freeze/before/`.
 - **Từ giờ đến test:** không đổi model/ngưỡng/recipe; chỉ sửa lỗi quy trình.

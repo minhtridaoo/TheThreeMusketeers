@@ -1,0 +1,241 @@
+{
+ "id": "training_EN_1240",
+ "A": {
+  "deberta_p7_comment": {
+   "p_yes": 0.0058199595659971,
+   "logit": -5.140625003156176,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "mt_twhate_comment": {
+   "p_yes": 0.007815889,
+   "logit": -4.843749972828268,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "mtcw_twhate_comment": {
+   "p_yes": 0.008847355,
+   "logit": -4.718750009457137,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "roberta_comment": {
+   "p_yes": 0.0030278354,
+   "logit": -5.7968748756300155,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "roberta_pair_title": {
+   "p_yes": 0.0037654138,
+   "logit": -5.578124995914379,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "roberta_pair_title_desc": {
+   "p_yes": 0.002889581,
+   "logit": -5.843750006168761,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "roberta_concat_tdc": {
+   "p_yes": 0.009125638,
+   "logit": -4.687499932449112,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "twhate_comment": {
+   "p_yes": 0.0039454065,
+   "logit": -5.5312500780189495,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "tfidf_comment": {
+   "p_yes": 0.1647496107936902,
+   "logit": -1.623304736238281,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "tfidf_comment_title": {
+   "p_yes": 0.2609855219145198,
+   "logit": -1.0408525780194002,
+   "pred": "no",
+   "fold": 4,
+   "gold": "no"
+  },
+  "STACK": {
+   "p_yes": 0.0545656484493372,
+   "pred": "no"
+  },
+  "mean10_p_yes": 0.047097221097420705
+ },
+ "B": {
+  "tfidf_comment": {
+   "p": [
+    0.7215604385881704,
+    0.1939833863438763,
+    0.0844561750679533
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "roberta_comment": {
+   "p": [
+    0.9754895,
+    0.021976434,
+    0.0025340389
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "twhate_comment": {
+   "p": [
+    0.9906256,
+    0.0062703784,
+    0.0031040625
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "deberta_p7_comment": {
+   "p": [
+    0.9863924384117126,
+    0.0107039930298924,
+    0.0029035359621047
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "mt_twhate_comment": {
+   "p": [
+    0.97449476,
+    0.020146145,
+    0.00535909
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "mtcw_twhate_comment": {
+   "p": [
+    0.9703115,
+    0.024008272,
+    0.0056802323
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "mean_top3": [
+   0.9770662436481313,
+   0.018286136879584306,
+   0.004647619472284395
+  ],
+  "fold_decision": [
+   {
+    "strategy": "top-3 mean + bias",
+    "score_fold": 4,
+    "fit_folds": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "n_fit": 2392,
+    "n_score": 597,
+    "components": {
+     "deberta_p7_comment": 1.0,
+     "mt_twhate_comment": 1.0,
+     "mtcw_twhate_comment": 1.0
+    },
+    "bias": [
+     0.0,
+     0.2,
+     0.5
+    ]
+   }
+  ],
+  "logp": [
+   -0.02320082611799318,
+   -4.001612053782612,
+   -5.37140013191385
+  ],
+  "logp_plus_bias": [
+   -0.02320082611799318,
+   -3.8016120537826117,
+   -4.87140013191385
+  ],
+  "after_bias": [
+   0.970213036413337,
+   0.022178080691608332,
+   0.007608882895054586
+  ],
+  "SELECTED": {
+   "p": [
+    0.970213036413337,
+    0.0221780806916083,
+    0.0076088828950545
+   ],
+   "pred": "no"
+  }
+ },
+ "comment": "Thank you for your service sir!",
+ "title": "The 99-year-old transgender war veteran - [CHANNEL]",
+ "desc_head": "A 99-year-old painter who fought in the Battle of Dunkirk during World War Two is now one of the oldest transgender women in Britain.\nLouise Jennings, who lives in a rest home in Sheffield, was 26 years old when she fought in the conflict as Robert Jennings.\nThe veteran underwent gender reassignment",
+ "tok_roberta-base": [
+  "<s>",
+  "Thank",
+  "Ġyou",
+  "Ġfor",
+  "Ġyour",
+  "Ġservice",
+  "Ġsir",
+  "!",
+  "</s>"
+ ],
+ "tok_microsoft/deberta-v3-base": [
+  "[CLS]",
+  "▁Thank",
+  "▁you",
+  "▁for",
+  "▁your",
+  "▁service",
+  "▁sir",
+  "!",
+  "[SEP]"
+ ],
+ "word_ngrams": [
+  "thank",
+  "you",
+  "for",
+  "your",
+  "service",
+  "sir",
+  "thank you",
+  "you for",
+  "for your",
+  "your service",
+  "service sir"
+ ],
+ "char_ngrams_count": 114,
+ "char_ngrams_head": [
+  "th",
+  "ha",
+  "an",
+  "nk",
+  "k ",
+  " y",
+  "yo",
+  "ou",
+  "u ",
+  " f",
+  "fo",
+  "or"
+ ]
+}

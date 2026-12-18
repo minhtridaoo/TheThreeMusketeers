@@ -1,0 +1,60 @@
+\chapter{Phát biểu bài toán}\label{chap:baitoan}
+
+\section{Định nghĩa bài toán}
+
+Gọi $\mathcal{D}=\{(x_i, y^{A}_i, y^{B}_i)\}_{i=1}^{N}$ là tập huấn luyện tiếng Anh với $N = 2.989$ mẫu. Mỗi đầu vào $x_i = (t_i, d_i, c_i)$ gồm tiêu đề video $t_i$, mô tả video $d_i$ và bình luận $c_i$; mỗi mẫu thuộc đúng một video $v_i$ (243 video). Đồ án học hai hàm phân loại có giám sát trên cùng đầu vào, khác nhau ở không gian nhãn \citep{sqe2026guidelines}.
+
+\subsection{Subtask A — phát hiện khuôn mẫu (nhị phân)}
+\[
+f_A : x \mapsto y^{A} \in \{\lb{no}, \lb{yes}\},
+\]
+trong đó \lb{yes} nghĩa là bình luận chứa khuôn mẫu về người LGBTQIA+, tức một niềm tin khái quát, đơn giản hoá hoặc cố định về một nhóm người.
+
+\subsection{Subtask B — phân loại ngôn từ thù ghét (ba lớp)}
+\[
+f_B : x \mapsto y^{B} \in \{\lb{no}, \lb{yes_implicit}, \lb{yes_explicit}\},
+\]
+với định nghĩa theo hướng dẫn của BTC:
+\begin{itemize}
+  \item \lb{yes_explicit}: thù ghét công khai — lời miệt thị (slur), xúc phạm trực tiếp, biểu đạt thù ghét lộ liễu;
+  \item \lb{yes_implicit}: thù ghét gián tiếp, hàm ý hoặc mã hoá — xúc phạm ngầm, khuôn mẫu miệt thị và các dạng gián tiếp khác;
+  \item \lb{no}: trung lập, ủng hộ hoặc không thù ghét.
+\end{itemize}
+
+Hai nhãn có liên hệ nhưng \emph{không} có quan hệ phân cấp: một bình luận có thể chứa khuôn mẫu mà không thù ghét (A = \lb{yes}, B = \lb{no}) hoặc thù ghét mà không dựa trên khuôn mẫu (A = \lb{no}, B = \lb{yes_explicit}); mục~\ref{sec:eda-ab} định lượng mối liên hệ này.
+
+\textbf{Phạm vi:} đồ án chỉ làm tiếng Anh. Subtask~C (xác định đích bị công kích) và các ngôn ngữ Ý, Hà Lan, Ba Tư nằm ngoài phạm vi; cột \lb{target} chỉ được dùng để mô tả dữ liệu.
+
+\subsection{Thước đo chính thức}
+Thước đo chính thức của BTC là \textbf{macro-F1} (định nghĩa ở mục~\ref{sec:dodo}): với A là trung bình F1 của hai lớp; với B, ba lớp đóng góp như nhau, không phụ thuộc tần suất. BTC cung cấp ba baseline: chọn ngẫu nhiên, chọn lớp đa số và Qwen2.5-7B-Instruct zero-shot (giải mã tham lam, temperature = 0).
+
+\section{Đầu vào và đầu ra của hệ thống}
+
+\begin{table}[H]
+\centering\small
+\caption{Đặc tả đầu vào và đầu ra của hệ thống.}\label{tab:io}
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}X@{}}
+\toprule
+Thành phần & Mô tả \\
+\midrule
+Đầu vào & Bộ ba văn bản tiếng Anh thô: \lb{yt_title}, \lb{yt_description}, \lb{yt_comment}. Bình luận có trung vị 24 token, mô tả có trung vị 88 token (tokenizer XLM-R); văn bản có emoji, lỗi chính tả, viết hoa nhấn mạnh, các placeholder ẩn danh \lb{[CHANNEL]}, \lb{[URL]}. Mô hình chính chỉ đọc bình luận (cắt tối đa 128 token); các biến thể ngữ cảnh đọc thêm tiêu đề và mô tả (tối đa 256 token). \\
+Đầu ra (A) & Một nhãn trong \{\lb{no}, \lb{yes}\}, kèm xác suất từ mô hình. \\
+Đầu ra (B) & Một nhãn trong \{\lb{no}, \lb{yes_implicit}, \lb{yes_explicit}\}, kèm phân phối xác suất ba lớp. \\
+Tệp nộp & Mỗi subtask một tệp TSV: mỗi dòng gồm \lb{StereoQueerEval_id} và nhãn, ngăn cách bằng tab, giữ nguyên thứ tự ID (Phụ lục~\ref{app:nop}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Đặc điểm gây khó khăn cho bài toán}\label{sec:khokhan}
+
+Các đặc điểm dưới đây được rút ra từ EDA (mục~\ref{sec:eda}) và phân tích tay 65 mẫu (mục~\ref{sec:65mau}); chúng định hướng các lựa chọn thiết kế ở Chương~\ref{chap:phuongphap}.
+
+\begin{enumerate}
+  \item \textbf{Thù ghét ngầm có bề mặt giống bình luận vô hại.} Lớp \lb{yes_implicit} gồm mỉa mai (\cmt{super fair to all those REAL women}), câu hỏi tu từ, lời cầu nguyện \cmt{for these misguided people}, hay lời cảm ơn kèm danh xưng sai giới. Trong 65 mẫu được phân tích tay, không mẫu implicit nào được xếp \emph{dễ} và 12/23 mẫu implicit được xếp \emph{khó}.
+  \item \textbf{Ranh giới implicit/explicit không hoàn toàn nhất quán.} Có những cặp bình luận gần nghĩa nhưng khác nhãn (ví dụ ca ngợi chính quyền chống LGBT: \cmt{God bless the Hungarian leadership!} là explicit, \cmt{Respect to Turkish police.} là implicit). Mức độ gay gắt của từ ngữ không tự quyết định nhãn.
+  \item \textbf{Từ khoá không đủ.} 70,3\% bình luận thù ghét không chứa từ chỉ danh tính nào; ngược lại, slur và từ ngữ thô tục cũng xuất hiện trong phản ngôn (nhắc lại để bác bỏ) và trong lời công kích chính trị gia, vốn được gán \lb{no}.
+  \item \textbf{Phụ thuộc ngữ cảnh video.} 31/65 mẫu phân tích tay cần tiêu đề hoặc mô tả mới gán được nhãn chắc chắn (ví dụ \cmt{Thank you for your service sir!} gửi một nữ cựu binh chuyển giới). Tuy nhiên, tiêu đề và mô tả dùng chung cho mọi bình luận cùng video, nên dễ gây rò rỉ và học tương quan riêng của video (mục~\ref{sec:theovideo}).
+  \item \textbf{Nhãn phụ thuộc mạnh vào video.} Chỉ dùng tỷ lệ nhãn của các bình luận khác cùng video đã đạt macro-F1 A 0,615 và B 0,485, cao hơn nhiều so với baseline đa số. Điều này đòi hỏi chia dữ liệu theo video khi đánh giá.
+  \item \textbf{Độ dài biến thiên lớn.} Bình luận 1--5 từ dồn toàn bộ ý nghĩa vào một ẩn dụ hoặc vào ngữ cảnh (\cmt{impeach}, \cmt{Clownworld}); bình luận rất dài vượt giới hạn 128 token và tín hiệu có thể nằm ở cuối.
+  \item \textbf{Dữ liệu nhỏ, phân bố tương đối cân bằng nhưng nhiễu cao.} 2.989 mẫu chia 5 fold khiến độ lệch chuẩn giữa các fold (khoảng 0,010--0,026) cùng cỡ với nhiều mức cải thiện, nên cần quy tắc chấp nhận cải tiến chặt chẽ (mục~\ref{sec:quytac}).
+\end{enumerate}

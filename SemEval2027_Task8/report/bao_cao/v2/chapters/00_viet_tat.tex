@@ -1,0 +1,32 @@
+% ---------------------------------------------------------------- Thuật ngữ và viết tắt
+\chapter*{Thuật ngữ và từ viết tắt}
+\addcontentsline{toc}{chapter}{Thuật ngữ và từ viết tắt}
+\markboth{Thuật ngữ và từ viết tắt}{}
+
+\begin{longtable}{@{}>{\raggedright\bfseries\arraybackslash}p{3.4cm}p{11.6cm}@{}}
+\toprule
+\normalfont\textbf{Thuật ngữ} & \textbf{Giải thích} \\
+\midrule
+\endhead
+BTC & Ban tổ chức SemEval-2027 Task 8 (StereoQueerEval). \\
+Khuôn mẫu (stereotype) & Niềm tin khái quát, đơn giản hoá hoặc cố định về một nhóm người (nhãn Subtask A). \\
+\code{yes\_explicit} & Thù ghét trực tiếp: lời miệt thị, xúc phạm công khai (Subtask B). \\
+\code{yes\_implicit} & Thù ghét ngầm: gián tiếp, hàm ý, mã hoá, khuôn mẫu miệt thị (Subtask B). \\
+\code{no} & Trung lập, ủng hộ hoặc không thù ghét. \\
+Macro-F1 & Trung bình cộng F1 của các lớp, mỗi lớp có trọng số như nhau (thước đo chính thức). \\
+CV & Cross-validation — kiểm định chéo; ở đây là 5 fold chia theo video. \\
+OOF & Out-of-fold — dự đoán cho mỗi mẫu được sinh bởi mô hình \emph{không} thấy mẫu đó khi huấn luyện. \\
+Cross-fitting & Fit tham số quyết định (chọn mô hình, bias, stacker) trên 4 fold, chấm trên fold còn lại. \\
+Bias (hiệu chỉnh) & Vector cộng vào log-xác suất từng lớp trước khi lấy argmax, nhằm dịch ngưỡng quyết định. \\
+Ensemble & Kết hợp nhiều mô hình (trung bình xác suất, chọn tham lam, stacking). \\
+Stacking & Dùng một mô hình tầng hai (ở đây là hồi quy logistic) học cách kết hợp xác suất của các mô hình nền. \\
+MT, MT-cw & Multi-task: một encoder, hai đầu phân loại A và B; ``cw'' là có trọng số lớp trong hàm mất mát. \\
+TF-IDF + LR & Đặc trưng TF-IDF (từ + ký tự) kết hợp hồi quy logistic. \\
+C0–C3 & Bốn cách đưa input vào RoBERTa: chỉ comment; cặp (comment, title); cặp (comment, title + description); ghép thẳng. \\
+Diễn tập toàn quy trình & Chạy lại toàn bộ quy trình suy luận test, coi fold 0 là tập test giấu nhãn. \\
+Đóng băng (freeze) & Chốt cấu hình hệ thống, không thay đổi nữa trước khi có tập test. \\
+NFKC & Chuẩn hoá Unicode dạng tương thích – hợp thành. \\
+fp16 / bf16 / fp32 & Các kiểu số thực 16 bit (half / bfloat) và 32 bit. \\
+LLM & Large Language Model — mô hình ngôn ngữ lớn (ở đây là Qwen2.5-7B-Instruct). \\
+\bottomrule
+\end{longtable}

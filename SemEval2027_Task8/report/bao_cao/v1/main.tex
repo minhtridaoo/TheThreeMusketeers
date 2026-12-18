@@ -1,0 +1,137 @@
+% =====================================================================
+% Báo cáo đồ án CS221 — SemEval-2027 Task 8 StereoQueerEval (Subtask A + B, EN)
+% Biên dịch: latexmk -xelatex main.tex   (hoặc xelatex main.tex ×3)
+% Mọi số liệu truy được về report/BAO_CAO_P5_NHAP.md và outputs/*.csv|json.
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}                 % dấu phẩy thập phân trong môi trường toán
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,longtable,array,multirow,tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage[most]{tcolorbox}
+\usepackage[titles]{tocloft}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+% ---------------------------------------------------------------------
+% Màu, lệnh tiện ích
+% ---------------------------------------------------------------------
+\definecolor{xanh}{RGB}{31,78,121}
+\definecolor{xam}{RGB}{105,105,105}
+\definecolor{nen}{RGB}{232,239,246}
+\definecolor{nhanno}{RGB}{30,120,60}
+\definecolor{nhanim}{RGB}{196,110,0}
+\definecolor{nhanex}{RGB}{185,30,30}
+\newcommand{\nhanNo}[1]{\textcolor{nhanno}{\textbf{#1}}}
+\newcommand{\nhanIm}[1]{\textcolor{nhanim}{\textbf{#1}}}
+\newcommand{\nhanEx}[1]{\textcolor{nhanex}{\textbf{#1}}}
+\newcommand{\mau}[1]{\texttt{#1}}
+\newcommand{\tep}[1]{\nolinkurl{#1}}          % đường dẫn/tên tệp, ngắt dòng được
+\DeclareRobustCommand{\lb}[1]{\texttt{\detokenize{#1}}}  % nhãn/định danh có dấu gạch dưới
+\newfontfamily\dvm{DejaVuSansMono.ttf}[Scale=0.85]
+\newcommand{\dtok}[1]{\texttt{{\dvm ▁}#1}}  % token SentencePiece
+\newcommand{\cmt}[1]{\textit{“#1”}}            % trích bình luận
+
+\newtcolorbox{ghichu}[1][]{colback=nen,colframe=xanh!60,boxrule=0.5pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,#1}
+\newtcolorbox{canhbao}{colback=red!4,colframe=nhanex!70,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+
+% ---------------------------------------------------------------------
+% Trình bày
+% ---------------------------------------------------------------------
+\setstretch{1.12}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=4pt}
+\captionsetup[table]{position=top}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+
+\titleformat{\chapter}[hang]{\LARGE\bfseries\color{xanh}}{\chaptertitlename\ \thechapter:}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\Large\bfseries\color{xanh}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\itshape}{\thesubsubsection}{0.6em}{}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{xam}Phát hiện khuôn mẫu và thù ghét về LGBTQIA+ — SemEval-2027 Task 8}
+\fancyhead[R]{\small\color{xam}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% Tên mục bằng tiếng Việt (ghi đè polyglossia cho thống nhất)
+\gappto\captionsvietnamese{%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listfigurename}{Danh mục hình}%
+  \renewcommand{\listtablename}{Danh mục bảng}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\bibname}{Tài liệu tham khảo}%
+  \renewcommand{\chaptername}{Chương}%
+  \renewcommand{\appendixname}{Phụ lục}%
+}
+\usepackage{etoolbox}
+\renewcommand{\cftfigpresnum}{Hình~}
+\renewcommand{\cfttabpresnum}{Bảng~}
+\setlength{\cftfignumwidth}{4.6em}
+\setlength{\cfttabnumwidth}{4.6em}
+\setlength{\cftchapnumwidth}{1.6em}
+
+\hypersetup{pdftitle={Báo cáo đồ án CS221 — SemEval-2027 Task 8 StereoQueerEval},
+  pdfauthor={Hoàng Minh Triết, Phan Minh Trí}}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+% ======================= TRANG BÌA ===================================
+\input{chapters/00_bia}
+
+% ======================= PHẦN ĐẦU ====================================
+\pagenumbering{roman}
+\input{chapters/00_dau}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapters/01_gioi_thieu}
+\input{chapters/02_bai_toan}
+\input{chapters/03_ngu_lieu}
+\input{chapters/04_tien_xu_ly}
+\input{chapters/05_phuong_phap}
+\input{chapters/06_danh_gia}
+\input{chapters/07_ket_qua}
+\input{chapters/08_phan_tich_loi}
+\input{chapters/09_ket_luan}
+
+% ======================= TÀI LIỆU THAM KHẢO ==========================
+\input{chapters/10_tham_khao}
+
+% ======================= PHỤ LỤC =====================================
+\appendix
+\input{chapters/11_phu_luc}
+
+\end{document}

@@ -1,0 +1,75 @@
+% ======================= LỜI CẢM ƠN ==================================
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+
+Lời đầu tiên, nhóm chúng em xin gửi lời cảm ơn chân thành đến [CẦN BỔ SUNG: tên giảng viên], giảng viên phụ trách môn Xử lý Ngôn ngữ Tự nhiên (CS221). Những kiến thức nền tảng và định hướng phương pháp của thầy/cô trong suốt học kỳ là cơ sở để nhóm tiếp cận bài toán một cách có hệ thống, từ khâu phân tích ngữ liệu, thiết kế thí nghiệm đến đánh giá kết quả.
+
+Chúng em cũng xin cảm ơn Trường Đại học Công nghệ Thông tin, Đại học Quốc gia Thành phố Hồ Chí Minh, cùng Khoa Khoa học Máy tính đã tạo môi trường học tập thuận lợi. Nhóm cảm ơn ban tổ chức SemEval-2027 Task 8 (StereoQueerEval) đã công bố bộ dữ liệu, hướng dẫn gán nhãn và các baseline; cảm ơn Kaggle đã cung cấp tài nguyên GPU miễn phí để huấn luyện mô hình.
+
+Do kiến thức và kinh nghiệm còn hạn chế, báo cáo khó tránh khỏi thiếu sót. Nhóm rất mong nhận được ý kiến góp ý của thầy/cô để đồ án được hoàn thiện hơn.
+
+\vspace{1em}
+\hfill\begin{tabular}{c}
+TP. Hồ Chí Minh, tháng 01 năm 2027\\
+Nhóm sinh viên thực hiện\\[4pt]
+Hoàng Minh Triết — Phan Minh Trí
+\end{tabular}
+
+% ======================= TÓM TẮT =====================================
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Đồ án xây dựng hệ thống cho SemEval-2027 Task~8 (StereoQueerEval) trên dữ liệu tiếng Anh, gồm Subtask~A (bình luận YouTube có chứa khuôn mẫu về cộng đồng LGBTQIA+ hay không) và Subtask~B (không thù ghét / thù ghét ngầm / thù ghét trực tiếp). Với 2.989 bình luận từ 243 video, nhóm đánh giá bằng macro-F1 trên 5 fold chia theo video để mô phỏng tập test gồm các video chưa thấy. Nhóm so sánh TF-IDF kết hợp hồi quy logistic, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, học đa nhiệm A/B, các cách đưa ngữ cảnh video vào mô hình và Qwen2.5-7B-Instruct zero-shot/few-shot. DeBERTa-v3 là mô hình đơn tốt nhất (A 0,7404; B 0,6041) sau khi khắc phục lỗi NaN do checkpoint lưu ở fp16. Hệ thống cuối dùng stacking hồi quy logistic trên 10 mô hình cho A (0,7587 $\pm$ 0,0073) và trung bình 3 mô hình kèm hiệu chỉnh bias cho B (0,6159 $\pm$ 0,0170). Ngữ cảnh video chưa đem lại lợi ích ổn định; Qwen few-shot thấp hơn rõ so với các mô hình fine-tune. Diễn tập toàn bộ quy trình trên một fold giấu nhãn cho A 0,7474 và B 0,6317. Lớp thù ghét ngầm vẫn khó nhất (F1 $\approx$ 0,44--0,51). Mọi quyết định chọn mô hình dựa trên quy tắc đặt trước, và cấu hình hệ thống đã được đóng băng trước vòng test chính thức. Báo cáo kèm tài liệu phân tích tay 65 mẫu ngữ liệu.
+
+\textbf{Từ khoá:} phát hiện ngôn từ thù ghét, khuôn mẫu, LGBTQIA+, SemEval-2027, Transformer, stacking, macro-F1.
+
+\vspace{1.2em}
+\begin{english}\sloppy
+\noindent{\large\bfseries Abstract}\par\smallskip
+We describe our system for SemEval-2027 Task~8 (StereoQueerEval), English track, Subtask~A (stereotype detection) and Subtask~B (non-hateful / implicit / explicit hate). On 2,989 YouTube comments from 243 videos, we evaluate macro-F1 with 5-fold cross-validation grouped by video. We compare TF-IDF with logistic regression, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, A/B multi-task learning, video-context inputs and zero/few-shot Qwen2.5-7B-Instruct. DeBERTa-v3 is the best single model (A 0.7404; B 0.6041) once a NaN issue caused by fp16 checkpoint loading is fixed. Our final system stacks 10 models with logistic regression for A (0.7587 $\pm$ 0.0073) and averages three models with a tuned bias for B (0.6159 $\pm$ 0.0170). Video context gives no consistent gain, and few-shot Qwen lags fine-tuned encoders. A full-pipeline rehearsal on a held-out fold yields A 0.7474 and B 0.6317. Implicit hate remains the hardest class (F1 $\approx$ 0.44--0.51). All model-selection decisions follow pre-registered rules, and the recipe was frozen before the official test phase.
+
+\noindent\textbf{Keywords:} hate speech detection, stereotypes, LGBTQIA+, SemEval-2027, Transformers, stacking, macro-F1.
+\end{english}
+
+\vspace{1.2em}
+\begin{canhbao}
+\textbf{Cảnh báo nội dung.} Báo cáo trích một số bình luận có nội dung kỳ thị, xúc phạm và thù ghét nhắm vào người LGBTQIA+. Các trích dẫn chỉ phục vụ phân tích ngôn ngữ và không phản ánh quan điểm của nhóm. Từ miệt thị (slur) được che một phần (ví dụ \emph{f*g}, \emph{tr*nny}); xem mục~\ref{sec:daoduc}.
+\end{canhbao}
+
+\begin{ghichu}
+\textbf{Về số liệu.} Mọi điểm số trong báo cáo là \emph{điểm phát triển} (dự đoán ngoài fold, kiểm định chéo 5 fold theo video trên tập huấn luyện) hoặc \emph{điểm diễn tập} trên một fold giấu nhãn. Điểm test chính thức chưa có tại thời điểm nộp báo cáo (ban tổ chức đánh giá từ 10/01 đến 31/01/2027; mục~\ref{sec:test}).
+\end{ghichu}
+
+% ======================= MỤC LỤC, DANH MỤC ===========================
+\cleardoublepage
+\tableofcontents
+\cleardoublepage
+\listoffigures
+\addcontentsline{toc}{chapter}{Danh mục hình}
+\cleardoublepage
+\listoftables
+\addcontentsline{toc}{chapter}{Danh mục bảng}
+
+\chapter*{Danh mục từ viết tắt}
+\addcontentsline{toc}{chapter}{Danh mục từ viết tắt}
+\begin{center}
+\begin{tabular}{@{}p{3.2cm}p{11.2cm}@{}}
+\toprule
+\textbf{Viết tắt} & \textbf{Ý nghĩa} \\
+\midrule
+BTC & Ban tổ chức (SemEval-2027 Task 8) \\
+CV & Cross-validation — kiểm định chéo \\
+OOF & Out-of-fold — dự đoán ngoài fold (mỗi mẫu được dự đoán bởi mô hình không thấy fold chứa nó) \\
+LR & Logistic regression — hồi quy logistic \\
+TF-IDF & Term frequency–inverse document frequency \\
+MT & Multi-task — học đa nhiệm (một encoder, hai đầu phân loại A và B) \\
+cw & Class weight — trọng số lớp trong hàm mất mát \\
+NFKC & Chuẩn hoá Unicode dạng tương thích, hợp thành \\
+LLM & Large language model — mô hình ngôn ngữ lớn \\
+EDA & Exploratory data analysis — phân tích khám phá dữ liệu \\
+A / B & Subtask A (khuôn mẫu) / Subtask B (ngôn từ thù ghét) \\
+N / I / E & Nhãn B: \lb{no} / \lb{yes_implicit} / \lb{yes_explicit} \\
+C0--C3 & Bốn cách đưa input (chỉ comment; cặp comment–title; cặp comment–title+mô tả; ghép thẳng) \\
+\bottomrule
+\end{tabular}
+\end{center}

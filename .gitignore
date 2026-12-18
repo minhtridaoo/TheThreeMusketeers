@@ -21,3 +21,14 @@ kaggle/**/*.zip
 
 # Upstream organizer repo (own .git, shared-task data)
 StereoQueerEval_SemEval-2027/
+
+# Báo cáo/slide: bản sao lưu trước khi biên tập (local only) và file tạm LaTeX
+_style_review/
+_backup_style_cu/
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz

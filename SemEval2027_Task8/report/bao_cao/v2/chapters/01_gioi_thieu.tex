@@ -1,0 +1,78 @@
+% =====================================================================
+\chapter{Giới thiệu}\label{chap:gioithieu}
+% =====================================================================
+
+\begin{cauhoi}
+Vì sao cần máy tự động nhận diện khuôn mẫu và ngôn từ thù ghét nhắm vào cộng đồng LGBTQIA+? SemEval-2027 Task~8 đặt ra bài toán gì, và đồ án này muốn đạt được điều gì trong phạm vi một học phần?
+\end{cauhoi}
+
+\section{Bối cảnh}
+
+Các nền tảng chia sẻ video như YouTube tiếp nhận một khối lượng bình luận rất lớn. Bên cạnh trao đổi bình thường, một phần bình luận chứa định kiến và lời lẽ thù ghét nhắm vào các nhóm thiểu số, trong đó có cộng đồng LGBTQIA+ (đồng tính nữ, đồng tính nam, song tính, chuyển giới, queer, liên giới tính, vô tính và các bản dạng khác). Kiểm duyệt thủ công không theo kịp khối lượng này, nên các công cụ phát hiện tự động là cần thiết. Tuy nhiên, công cụ chỉ hữu ích khi nó phân biệt được \emph{lời thù ghét} với \emph{lời bàn luận}, \emph{lời phản bác định kiến} hay \emph{lời ủng hộ}; một bộ lọc dựa trên từ khoá dễ chặn nhầm chính tiếng nói của cộng đồng bị nhắm tới.
+
+\textbf{StereoQueerEval} là task số 8 của SemEval-2027 \citep{sqe2026}. Mỗi mẫu dữ liệu là một bộ ba gồm tiêu đề video, mô tả video và một bình luận; nhiệm vụ là nhận diện \textbf{khuôn mẫu} (stereotype) và \textbf{ngôn từ thù ghét} (hate speech) nhắm vào cộng đồng LGBTQIA+. Guideline của task nhấn mạnh rằng bình luận cần được diễn giải \emph{cùng} tiêu đề và mô tả, vì nhiều khi phải có ngữ cảnh mới xác định được nhãn; đồng thời tập train và tập test được lấy từ các video khác nhau.
+
+\section{Lý do chọn đề tài}
+
+\begin{itemize}
+  \item \textbf{Ý nghĩa xã hội:} phát hiện ngôn từ thù ghét là bài toán xử lý ngôn ngữ tự nhiên có tác động thực tế rõ ràng, đặc biệt với các nhóm dễ bị tổn thương.
+  \item \textbf{Thách thức học thuật:} khác với bài toán phân loại cảm xúc, ở đây có lớp \emph{thù ghét ngầm} — lời kỳ thị được nói bằng mỉa mai, ẩn ý, trích dẫn hay thậm chí bằng lời lẽ ``tử tế''. Đây là nơi các mô hình dựa trên từ vựng bề mặt thất bại.
+  \item \textbf{Môi trường đánh giá khách quan:} task có dữ liệu gán nhãn, thước đo chính thức, baseline của BTC và một vòng test ẩn trên Codabench, giúp kết quả của đồ án có thể so sánh với các đội khác.
+  \item \textbf{Phù hợp nội dung học phần:} đề tài đi qua đầy đủ chuỗi kiến thức của môn: phân tích ngữ liệu, biểu diễn văn bản (TF-IDF), mô hình ngôn ngữ tiền huấn luyện (RoBERTa, DeBERTa), mô hình ngôn ngữ lớn (Qwen) và đánh giá hệ thống.
+\end{itemize}
+
+\section{Mục tiêu}
+
+\subsection{Mục tiêu tổng quát}
+Xây dựng một hệ thống phân loại bình luận tiếng Anh cho Subtask A và Subtask B của StereoQueerEval, có điểm macro-F1 ổn định trên các video chưa thấy, được lựa chọn bằng quy trình đánh giá chặt chẽ và có thể tái lập để nộp lên Codabench.
+
+\subsection{Mục tiêu cụ thể}\label{sec:muctieucuthe}
+\begin{enumerate}
+  \item \textbf{Hiểu dữ liệu:} thống kê, phân tích khám phá và phân tích tay 65 mẫu ngữ liệu để nhận ra các hiện tượng gây khó.
+  \item \textbf{Thiết lập đánh giá đáng tin cậy:} chia 5 fold theo video, kiểm tra tính hợp lệ của dự đoán ngoài fold (OOF), đặt trước quy tắc chấp nhận một cải tiến.
+  \item \textbf{So sánh có kiểm soát} các họ phương pháp: baseline cổ điển (TF-IDF), mô hình ngôn ngữ tiền huấn luyện (RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3), học đa nhiệm, các cách đưa ngữ cảnh video, và LLM zero/few-shot.
+  \item \textbf{Kết hợp mô hình} bằng ensemble và stacking để có hệ thống cuối cho từng subtask.
+  \item \textbf{Phân tích lỗi} để hiểu mô hình sai ở đâu, đặc biệt ở lớp thù ghét ngầm.
+  \item \textbf{Diễn tập toàn quy trình} suy luận test trước khi có dữ liệu test thật, rồi đóng băng hệ thống.
+\end{enumerate}
+
+\section{Phạm vi}
+Đồ án chỉ làm \textbf{tiếng Anh} và hai subtask \textbf{A} và \textbf{B}. Subtask C (xác định đích công kích) cùng các ngôn ngữ Ý, Hà Lan, Ba Tư nằm ngoài phạm vi. Đồ án không xây dựng ứng dụng minh hoạ (demo); thay vào đó, mục~\ref{sec:e2e} trình bày chi tiết một bình luận đi qua từng mô hình của hệ thống.
+
+\section{Đóng góp của đồ án}
+\begin{enumerate}
+  \item Thiết lập đánh giá 5 fold chia theo video, có bằng chứng định lượng rằng chia ngẫu nhiên làm điểm cao giả tạo, và có bộ kiểm tra tính hợp lệ của OOF.
+  \item So sánh có kiểm soát giữa TF-IDF, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, học đa nhiệm A/B, bốn cách đưa ngữ cảnh và Qwen2.5 zero/few-shot.
+  \item Phát hiện và sửa lỗi huấn luyện DeBERTa-v3 cho ra NaN (nguyên nhân: checkpoint lưu ở fp16), đưa DeBERTa-v3 thành mô hình đơn tốt nhất.
+  \item Chọn hệ thống bằng cross-fitting ở tầng quyết định với quy tắc đặt trước; dùng stacking cho A và trung bình kèm bias cho B.
+  \item Phân tích ngữ liệu thủ công 65 mẫu và phân tích lỗi 30 mẫu, tập trung vào ranh giới \code{no} / \code{implicit} / \code{explicit}.
+  \item Diễn tập đầy đủ quy trình suy luận test trên GPU Kaggle, qua đó phát hiện và sửa một lỗi lệch phân phối giữa lúc học và lúc áp dụng tham số quyết định.
+\end{enumerate}
+
+\section{Cấu trúc báo cáo}
+Báo cáo đi theo trình tự ``hiểu bài toán $\rightarrow$ hiểu dữ liệu $\rightarrow$ xây hệ thống $\rightarrow$ đánh giá $\rightarrow$ rút kinh nghiệm'' (Hình~\ref{fig:cautruc}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm,
+  b/.style={hop,minimum height=1.25cm,text width=2.25cm,font=\footnotesize}]
+\node[b] (c2) {\textbf{Ch.~2}\\Phát biểu\\bài toán};
+\node[b,right=of c2] (c3) {\textbf{Ch.~3}\\Ngữ liệu\\(EDA, 65 mẫu)};
+\node[b,right=of c3] (c4) {\textbf{Ch.~4}\\Tiền xử lý};
+\node[b,right=of c4] (c5) {\textbf{Ch.~5}\\Phương pháp\\(+ ví dụ)};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,below=9mm of c5] (c6) {\textbf{Ch.~6}\\Thiết lập\\và độ đo};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c6] (c7) {\textbf{Ch.~7}\\Kết quả,\\diễn tập};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c7] (c8) {\textbf{Ch.~8}\\Phân tích lỗi};
+\node[hopxam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c8] (c9) {\textbf{Ch.~9}\\Kết luận,\\bài học};
+\draw[mui] (c2)--(c3); \draw[mui] (c3)--(c4); \draw[mui] (c4)--(c5);
+\draw[mui] (c5)--(c6); \draw[mui] (c6)--(c7); \draw[mui] (c7)--(c8); \draw[mui] (c8)--(c9);
+\node[font=\scriptsize\color{xanh},above=1mm of c3.north east,anchor=south] {Hiểu và xây dựng};
+\node[font=\scriptsize\color{cam},below=1mm of c7.south east,anchor=north] {Đánh giá và rút kinh nghiệm};
+\end{tikzpicture}
+\caption{Mạch trình bày của báo cáo.}
+\label{fig:cautruc}
+\end{figure}
+
+\begin{tomtatchuong}
+StereoQueerEval yêu cầu nhận diện khuôn mẫu (A) và ba mức thù ghét (B) trong bình luận YouTube về cộng đồng LGBTQIA+. Đồ án đặt mục tiêu xây dựng hệ thống tiếng Anh cho A và B, được chọn bằng quy trình đánh giá chặt (chia theo video, quy tắc đặt trước) và được diễn tập trước vòng test. Chương tiếp theo phát biểu bài toán một cách hình thức và chỉ ra vì sao nó khó.
+\end{tomtatchuong}
