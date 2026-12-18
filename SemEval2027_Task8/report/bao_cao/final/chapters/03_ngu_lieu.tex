@@ -1,0 +1,278 @@
+% =====================================================================
+\chapter{Ngữ liệu}\label{chap:ngulieu}
+% =====================================================================
+
+Chương này mô tả ngữ liệu StereoQueerEval tiếng Anh: nguồn gốc, quy mô, phân phối nhãn, quan hệ giữa hai nhãn A và B, cấu trúc theo video và đặc điểm độ dài văn bản. Tiếp theo, chương trình bày kết quả phân tích thủ công 65 mẫu nhằm làm rõ các hiện tượng ngôn ngữ đằng sau mỗi nhãn, và cuối cùng mô tả cách chia dữ liệu thành 5 fold theo video, vốn là cơ sở cho toàn bộ quy trình đánh giá.
+
+\section{Nguồn dữ liệu}
+
+Ngữ liệu là bộ \textbf{StereoQueerEval} của SemEval-2027 Task~8 \citep{sqe2026}. Ban tổ chức thu thập bình luận YouTube thông qua YouTube Data API v3 trên các kênh tin tức và truyền thông, sử dụng một bộ từ khoá liên quan đến LGBTQIA+. Thông tin định danh đã được ẩn danh hoá: tên kênh được thay bằng \code{[CHANNEL]} và đường dẫn được thay bằng \code{[URL]}. Mỗi mẫu trong tập huấn luyện tiếng Anh gồm mã định danh, tiêu đề video, mô tả video, bình luận, nhãn khuôn mẫu (nhãn A), nhãn thù ghét (nhãn B) và nhãn đích công kích (dùng cho Subtask C, nằm ngoài phạm vi đồ án). Dữ liệu chỉ được cấp sau khi người tham gia đồng ý với thoả thuận sử dụng dữ liệu của ban tổ chức; nhóm không phân phối lại dữ liệu gốc. Thông tin về task được công bố tại trang chủ \url{https://stereoqueereval.github.io} và kho dữ liệu \url{https://github.com/StereoQueerEval/StereoQueerEval_SemEval-2027}.
+
+\section{Thống kê tổng quan}
+Bảng~\ref{tab:quymo} tóm tắt quy mô tập dữ liệu tiếng Anh dùng trong đồ án.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Quy mô tập dữ liệu tiếng Anh. Số mẫu test theo hướng dẫn của ban tổ chức. Trung vị độ dài (tokenizer XLM-R): bình luận 24 token, mô tả 88 token.}
+\label{tab:quymo}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Ngôn ngữ & Mẫu huấn luyện & Số video & Trung vị bình luận/video & Mẫu test \\
+\midrule
+EN & 2.989 & 243 & 12 & 743 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phân phối nhãn}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân phối nhãn của Subtask A và B (2.989 mẫu).}
+\label{tab:phanphoi}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Subtask & Nhãn & Số mẫu & Tỷ lệ \\
+\midrule
+A & \code{no} & 1.663 & 55,6\% \\
+A & \code{yes} & 1.326 & 44,4\% \\
+\midrule
+B & \code{no} & 1.407 & 47,1\% \\
+B & \code{yes\_implicit} & 772 & 25,8\% \\
+B & \code{yes\_explicit} & 810 & 27,1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:phanphoi} và Hình~\ref{fig:eda-label} cho thấy dữ liệu \textbf{mất cân bằng nhẹ}: lớp \code{no} chiếm khoảng một nửa ở cả hai subtask, hai lớp thù ghét ở B có quy mô gần bằng nhau. Mức mất cân bằng này không lớn, nhưng đủ để một hệ thống luôn dự đoán \code{no} đạt độ chính xác (accuracy) 47–56\% trong khi macro-F1 chỉ đạt 0,21–0,36 (Bảng~\ref{tab:single}). Đây là lý do macro-F1 được chọn làm thước đo chính.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{01_label_distribution_en.png}
+\caption{Phân phối nhãn Subtask A và B trên tập huấn luyện tiếng Anh.}
+\label{fig:eda-label}
+\end{figure}
+
+Để tham khảo, Hình~\ref{fig:eda-lang} so sánh tỷ lệ nhãn giữa các ngôn ngữ của task. Tiếng Anh có tỷ lệ khuôn mẫu cao nhất (44\%, so với 27\% ở tiếng Ý và 39\% ở tiếng Hà Lan), trong khi tỷ lệ nhãn B tương đối đồng đều giữa các ngôn ngữ. Các ngôn ngữ khác nằm ngoài phạm vi đồ án.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{02_label_share_by_lang.png}
+\caption{Tỷ lệ nhãn theo ngôn ngữ (chỉ để tham khảo; đồ án chỉ dùng EN).}
+\label{fig:eda-lang}
+\end{figure}
+
+\subsection{Quan hệ giữa nhãn A và nhãn B}
+
+Hai nhãn có liên hệ chặt chẽ: hệ số Cramér's V giữa A và B là \textbf{0,528}. Tỷ lệ có khuôn mẫu tăng dần theo lớp B: 18,5\% ở \code{no}, 53,9\% ở \code{yes\_implicit} và 80,2\% ở \code{yes\_explicit} (Hình~\ref{fig:eda-ab}).
+
+Như vậy, thông tin về sự hiện diện của khuôn mẫu giúp phân biệt \emph{có thù ghét} với \emph{không thù ghét} (18,5\% so với 53,9–80,2\%) rõ hơn là phân biệt \emph{implicit} với \emph{explicit}. Đây là cơ sở cho hướng học đa nhiệm A/B (mục~\ref{sec:mt}) và cho thí nghiệm sử dụng xác suất của Subtask A để hỗ trợ Subtask B (mục~\ref{sec:stacking}). Tuy nhiên, hai nhãn không trùng nhau: vẫn có 260 mẫu chứa khuôn mẫu nhưng không thù ghét (A = yes, B = no) và 160 mẫu thù ghét trực tiếp nhưng không mang khuôn mẫu (A = no, B = explicit).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{03_AB_crosstab_en.png}
+\caption{Bảng chéo nhãn A $\times$ B (EN).}
+\label{fig:eda-ab}
+\end{figure}
+
+\subsection{Đích công kích}
+
+Trong các mẫu thù ghét, đích phổ biến nhất là nhóm người chuyển giới (\code{group\_t}, 510 mẫu), tiếp theo là cộng đồng LGBTQIA+ nói chung (354) và cá nhân chuyển giới (233) (Hình~\ref{fig:eda-target}). Tính theo danh tính, \code{t} (transgender) chiếm 42,9\% và \code{lgbtqia+} chiếm 25,8\%; 22,5\% mẫu có đích là một cá nhân. Đáng chú ý, \textbf{70,3\% bình luận thù ghét không chứa từ chỉ danh tính nào}; do đó, một phương pháp chỉ dựa vào từ khoá danh tính sẽ bỏ sót phần lớn các trường hợp.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{04_target_top_en.png}
+\caption{Mười nhãn đích công kích phổ biến nhất (chỉ tính mẫu thù ghét).}
+\label{fig:eda-target}
+\end{figure}
+
+\subsection{Cấu trúc theo video}
+
+Mỗi video có từ một đến khoảng ba mươi bình luận, trung vị là 12 (Hình~\ref{fig:eda-pervideo}). Đáng chú ý hơn, \textbf{tỷ lệ thù ghét biến động rất mạnh giữa các video}: có video gần như không có bình luận thù ghét, trong khi có video có tỷ lệ này trên 80\% (Hình~\ref{fig:eda-hatevideo}). Nói cách khác, chỉ riêng thông tin bình luận thuộc video nào đã cho phép dự đoán một phần nhãn (Hình~\ref{fig:eda-video}); mục~\ref{sec:chiavideo} định lượng hiện tượng này và rút ra hệ quả cho cách chia dữ liệu.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{05_comments_per_video_en.png}
+\caption{Số bình luận mỗi video.}\label{fig:eda-pervideo}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{06_hate_rate_per_video_en.png}
+\caption{Tỷ lệ bình luận thù ghét theo video ($\geq$ 5 bình luận).}\label{fig:eda-hatevideo}
+\end{subfigure}
+\caption{Dữ liệu có cấu trúc theo video: số bình luận và tỷ lệ thù ghét khác nhau nhiều giữa các video.}
+\label{fig:eda-video}
+\end{figure}
+
+\subsection{Độ dài văn bản}
+
+Hình~\ref{fig:eda-length} (trái) cho thấy phần lớn bình luận ngắn hơn 128 token (tokenizer RoBERTa), nhưng khi ghép thêm tiêu đề và mô tả, đa số chuỗi đầu vào vượt 128 token và một phần vượt 256 token. Đây là ràng buộc trực tiếp đối với thiết kế đầu vào của mô hình (mục~\ref{sec:catcut}). Hình bên phải cho thấy bình luận \code{yes\_implicit} có xu hướng ngắn hơn (trung vị 19 token, so với 24 ở \code{no} và 25 ở \code{yes\_explicit}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{07_length_ecdf_en.png}
+\caption{Hàm phân phối tích luỹ (ECDF) của độ dài chuỗi đầu vào theo cách ghép (trái) và của độ dài bình luận theo nhãn B (phải). Các vạch dọc là các mức độ dài tối đa 128/256/512 token.}
+\label{fig:eda-length}
+\end{figure}
+
+\subsection{Từ vựng phân biệt implicit và explicit}
+
+Hình~\ref{fig:eda-logodds} xếp hạng các từ/cụm từ theo log-odds giữa hai lớp thù ghét. Phía explicit là các từ đánh giá mạnh và lời phủ nhận thẳng: ``disgusting'', ``abomination'', ``not a (woman)'', ``no such (thing)'', ``mental'', ``perverted''. Phía implicit gồm nhiều từ chức năng (``the'', ``to'', ``of course''), từ chính trị (``woke'', ``rules'', ``hungary'') và đáng chú ý là ``channel'', nhiều khả năng do nhiều bình luận implicit hướng tới kênh tin tức (token ẩn danh \code{[CHANNEL]}), chẳng hạn chỉ trích kênh ``áp đặt'' quan điểm. Nói cách khác, lớp explicit có các từ khoá đặc trưng, còn lớp implicit chủ yếu được nhận diện qua \emph{cách diễn đạt}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{08_logodds_implicit_vs_explicit_en.png}
+\caption{Các từ/cụm từ phân biệt \code{yes\_implicit} và \code{yes\_explicit} theo z-score log-odds.}
+\label{fig:eda-logodds}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Phân tích thủ công 65 mẫu ngữ liệu}\label{sec:65mau}
+
+Các số liệu thống kê mô tả quy mô của từng hiện tượng nhưng không giải thích nguyên nhân. Để hiểu các hiện tượng ngôn ngữ đằng sau mỗi nhãn, nhóm đã đọc và phân tích thủ công \textbf{65 mẫu}. Toàn bộ phân tích được trình bày trong tài liệu phân tích 65 mẫu đính kèm báo cáo; mục này tóm tắt phương pháp và các phát hiện chính.
+
+\subsection{Cách chọn mẫu}
+\begin{enumerate}
+  \item \textbf{Hạn mức theo ô:} mỗi ô trong 6 ô A $\times$ B có từ 8 đến 14 mẫu; các ô hiếm và lớp \code{yes\_implicit} được lấy với tỷ lệ cao hơn tỷ lệ thực tế.
+  \item \textbf{Lọc ứng viên:} trong từng ô, ứng viên được lọc tự động theo từ khoá và độ dài (slur, từ ngữ tôn giáo, dấu hiệu mỉa mai, bình luận rất ngắn hoặc rất dài), sau đó rút ngẫu nhiên với seed cố định 2027.
+  \item \textbf{Đọc và chọn thủ công:} ưu tiên các mẫu minh hoạ khuôn mẫu ngầm, mỉa mai, trích dẫn Kinh Thánh, slur, mẫu cần ngữ cảnh video và mẫu có nhãn gây tranh luận.
+  \item \textbf{Tận dụng phân tích lỗi:} 21 mẫu được lấy từ 30 mẫu lỗi đã được nhóm ghi chú trong phần phân tích lỗi (Chương~\ref{chap:loi}).
+  \item \textbf{Kiểm tra:} nhãn của từng mẫu được đối chiếu tự động với dữ liệu gốc, và các số đếm nêu trong nhận xét được kiểm tra lại.
+\end{enumerate}
+Với mỗi mẫu, nhóm ghi nhận: mã định danh, fold, tiêu đề video rút gọn, bình luận (slur đã được che), nhãn A/B, đích công kích, số từ, các hiện tượng ngôn ngữ, độ khó (Dễ/Trung bình/Khó) và nhận xét.
+
+Cần lưu ý rằng \textbf{65 mẫu này không phải là mẫu ngẫu nhiên đại diện}. Các mẫu được chọn có chủ đích vì tính điển hình, độ khó hoặc tính gây tranh luận. Do đó, các tỷ lệ tính trên 65 mẫu chỉ có giá trị minh hoạ định tính, không được dùng để suy ra phân phối của toàn bộ dữ liệu hay tỷ lệ lỗi của mô hình.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân bố 65 mẫu theo ô A $\times$ B, so với toàn bộ 2.989 mẫu (số mẫu và tỷ lệ).}
+\label{tab:65AxB}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rr rr rr r@{}}
+\toprule
+ & \multicolumn{2}{c}{B = \code{no}} & \multicolumn{2}{c}{B = \code{yes\_implicit}} & \multicolumn{2}{c}{B = \code{yes\_explicit}} & Tổng \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & 65 mẫu & Toàn bộ & 65 mẫu & Toàn bộ & 65 mẫu & Toàn bộ & 65 mẫu \\
+\midrule
+A = \code{no} & 13 (20,0\%) & 1.147 (38,4\%) & 9 (13,8\%) & 356 (11,9\%) & 8 (12,3\%) & 160 (5,4\%) & 30 \\
+A = \code{yes} & 9 (13,8\%) & 260 (8,7\%) & 14 (21,5\%) & 416 (13,9\%) & 12 (18,5\%) & 650 (21,7\%) & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các hiện tượng ngôn ngữ trong 65 mẫu (một mẫu có thể mang nhiều hiện tượng; các cột B và A = yes đếm trong số mẫu có hiện tượng đó). Chỉ liệt kê các hiện tượng có từ 4 mẫu.}
+\label{tab:65hientuong}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Hiện tượng & Số mẫu & B = no & implicit & explicit & A = yes \\
+\midrule
+Cần ngữ cảnh video & 31 & 9 & 13 & 9 & 14 \\
+Mỉa mai/châm biếm & 16 & 5 & 8 & 3 & 6 \\
+Nhãn gây tranh luận & 16 & 7 & 4 & 5 & 7 \\
+Khuôn mẫu ngầm & 13 & 4 & 6 & 3 & 12 \\
+Tôn giáo/Kinh Thánh & 12 & 2 & 5 & 5 & 8 \\
+Gọi sai giới/phủ nhận bản dạng & 12 & 0 & 6 & 6 & 9 \\
+Bình luận rất ngắn ($\leq$ 5 từ) & 10 & 3 & 4 & 3 & 3 \\
+Slur/từ miệt thị & 9 & 1 & 0 & 8 & 6 \\
+Phản ngôn/nhắc lại để bác bỏ & 8 & 8 & 0 & 0 & 4 \\
+Lệch đối tượng công kích & 5 & 4 & 0 & 1 & 0 \\
+Trích dẫn & 5 & 1 & 2 & 2 & 3 \\
+Người viết tự nhận thuộc nhóm & 5 & 4 & 1 & 0 & 4 \\
+Bình luận rất dài ($>$ 80 từ) & 5 & 3 & 1 & 1 & 3 \\
+Bệnh lý hoá & 4 & 1 & 2 & 1 & 3 \\
+Kỳ thị nhân từ (bề mặt tích cực) & 4 & 0 & 2 & 2 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Độ khó theo ô A $\times$ B (đánh giá chủ quan của nhóm khi đọc bình luận cùng tiêu đề và mô tả; TB: trung bình).}
+\label{tab:65dokho}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Ô & Dễ & TB & Khó & Tổng \\
+\midrule
+A = \code{no}, B = \code{no} & 2 & 8 & 3 & 13 \\
+A = \code{no}, B = \code{yes\_implicit} & 0 & 3 & 6 & 9 \\
+A = \code{no}, B = \code{yes\_explicit} & 2 & 3 & 3 & 8 \\
+A = \code{yes}, B = \code{no} & 1 & 6 & 2 & 9 \\
+A = \code{yes}, B = \code{yes\_implicit} & 0 & 8 & 6 & 14 \\
+A = \code{yes}, B = \code{yes\_explicit} & 5 & 3 & 4 & 12 \\
+\midrule
+Tổng & 10 & 31 & 24 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Một số mẫu tiêu biểu}
+
+Bảng~\ref{tab:65vidu} trích thêm 8 mẫu tiêu biểu trong 65 mẫu, bổ sung cho 6 ví dụ ở Bảng~\ref{tab:vidunhan}. Bình luận được giữ nguyên văn, slur đã được che và emoji được thay bằng mô tả trong ngoặc vuông; bảng chi tiết đầy đủ được trình bày trong tài liệu phân tích 65 mẫu đính kèm.
+
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.9cm}p{1.5cm}p{6.3cm}p{5.6cm}@{}}
+\caption{Một số mẫu tiêu biểu trong 65 mẫu phân tích thủ công (N = \code{no}, I = \code{yes\_implicit}, E = \code{yes\_explicit}).}\label{tab:65vidu}\\
+\toprule
+ID & A / B & Video $\rightarrow$ bình luận & Nhận xét \\
+\midrule
+\endfirsthead
+\toprule
+ID & A / B & Video $\rightarrow$ bình luận & Nhận xét \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+0547 & no / N & \textit{Uganda bans identifying as LGBT\ldots} $\rightarrow$ ``Why can't gay people just live in peace? [\ldots] F*ck all you disgusting homophobes.'' & Từ tục, xúc phạm nhưng đích là người kỳ thị; nội dung bênh vực. Dễ gây nhầm cho mô hình học theo mức độ thô tục. \\
+1945 & no / N & \textit{The moment after US Supreme court same-sex marriage decision} $\rightarrow$ ``\textquotedbl{}Every child deserves a mom and a dad\textquotedbl{} As a dude with another dude, \ldots\ child? in this economy? You bigots [\ldots]'' & Phản ngôn: trích khẩu hiệu chứa khuôn mẫu để bác bỏ (nhắc lại khác với sử dụng). \\
+1240 & no / I & \textit{The 99-year-old transgender war veteran} $\rightarrow$ ``Thank you for your service sir!'' & Lời cảm ơn lịch sự nhưng gọi sai giới một phụ nữ chuyển giới; nhãn phụ thuộc hoàn toàn vào ngữ cảnh, có thể tranh luận. \\
+2751 & no / I & \textit{Self-described `straight guy from Oklahoma' tricks out truck for Pride} $\rightarrow$ ``[emoji mỉm cười] I felt unwell all morning, but after listening to Cody story, I vomited and felt remarkably better [\ldots]'' & Mỉa mai bằng bề mặt tích cực (emoji, lời cảm ơn). \\
+2399 & no / E & \textit{World's `first openly gay imam' shot dead\ldots} $\rightarrow$ ``[emoji cười ra nước mắt $\times$3] this is to funny gay Iman'' & Cười cợt trước cái chết: thù ghét không kèm khuôn mẫu. \\
+1675 & yes / I & \textit{TRANSGENDER FMR NAVY SEAL- PURGING THE FEMININE} $\rightarrow$ ``Man that's one ugly \textquotedbl{}woman!\textquotedbl{}'' & Chê ngoại hình trực tiếp kèm ngoặc kép quanh từ chỉ giới; ranh giới giữa implicit và explicit không rõ ràng. \\
+1828 & yes / I & \textit{Vatican hosts first Catholic LGBTQ pilgrimage} $\rightarrow$ ``[\ldots] Let us not condemn but rather pray for these misguided people.'' & Kỳ thị nhân từ: bề mặt ôn hoà, hàm ý lệch lạc. \\
+2603 & yes / E & \textit{GOP Congresswoman uses anti-trans slur in House hearing} $\rightarrow$ ``Oh come on. Tr*nny is not a slur. Stop being so sensitive. [\ldots]'' & Slur kèm phủ nhận bản dạng giới: explicit điển hình. \\
+\end{longtable}
+\endgroup
+
+\subsection{Phát hiện chính}
+
+Bảng~\ref{tab:65AxB} (phân bố theo ô), Bảng~\ref{tab:65hientuong} (hiện tượng), Bảng~\ref{tab:65dokho} (độ khó), Bảng~\ref{tab:65vidu} cùng quá trình đọc chi tiết từng mẫu dẫn đến sáu nhận xét sau:
+
+\begin{enumerate}
+  \item \textbf{Ngữ cảnh video thường quyết định nhãn.} ``Respect to Turkish police.'' (2457) dưới tin cảnh sát giải tán diễu hành Pride; ``Thank you for your service sir!'' (1240) gửi một cựu binh chuyển giới (nữ) — dùng ``sir'' là gọi sai giới; ``impeach'' (1250) chỉ được hiểu là phản đối chính trị nhờ tiêu đề. 31/65 mẫu được đánh dấu cần ngữ cảnh.
+  \item \textbf{Không mẫu implicit nào được xếp ``Dễ''}; 12/23 mẫu implicit được xếp ``Khó'' (Bảng~\ref{tab:65dokho}). Các mẫu implicit khó nhất có bề mặt trung tính hoặc tích cực: lời cảm ơn kèm emoji mỉm cười nhưng nói ``tôi nôn ra'' (2751), câu hỏi tu từ về tuổi đổi tên (1054), chơi chữ ``heterophobics'' (2905), lời cầu nguyện cho ``misguided people'' (1828).
+  \item \textbf{Ranh giới implicit/explicit không phải lúc nào cũng nhất quán.} Lời \emph{khẳng định thẳng} (``là đàn ông'', ``hôn nhân chỉ giữa nam và nữ'') thường được gán explicit dù không có slur, còn lời \emph{ám chỉ} (đại từ, dấu ngoặc kép, ẩn dụ) thường là implicit — nhưng có những cặp mẫu tương tự mà khác nhãn. 16/65 mẫu bị nhóm đánh dấu ``nhãn gây tranh luận''.
+  \item \textbf{Độc hại bề mặt không đồng nghĩa với thù ghét.} Lời lẽ gay gắt nhắm vào người kỳ thị (0547), chính trị gia (1582) hay hành vi của một cá nhân (1733) đều là B = \code{no}; cả 8 mẫu phản ngôn (nhắc lại lời kỳ thị để bác bỏ) đều là B = \code{no}.
+  \item \textbf{Slur là tín hiệu mạnh nhưng không đủ và không cần:} 8/9 mẫu có slur là explicit, nhưng slur có thể xuất hiện để phê phán (B = \code{no}), và phần lớn thù ghét không dùng slur.
+  \item \textbf{A và B liên quan nhưng không trùng nhau:} ô A = yes, B = no chứa khuôn mẫu không kèm thù ghét (``nhìn là biết gay''); ô A = no, B = explicit chứa thù ghét không kèm khuôn mẫu (kêu gọi bạo lực, cười cợt trước cái chết).
+\end{enumerate}
+
+Từ các nhận xét trên có thể rút ra một số hàm ý đối với việc xây dựng mô hình. Lớp implicit được dự kiến là lớp khó nhất, và lỗi sẽ phân bố về \emph{cả hai phía} (no và explicit). Một phần lỗi có thể bắt nguồn từ sự thiếu nhất quán của nhãn ở vùng ranh giới, vì vậy không nên kỳ vọng cải thiện lớn chỉ bằng cách tăng kích thước mô hình. Ngữ cảnh video là cần thiết về mặt ngôn ngữ, nhưng thường chỉ thể hiện qua quan hệ giữa \emph{một từ} trong bình luận và \emph{một nhân vật} trong tiêu đề; việc ghép trực tiếp văn bản có thể chưa đủ để mô hình học được quan hệ này. Các giả thuyết trên được kiểm chứng ở Chương~\ref{chap:ketqua} và Chương~\ref{chap:loi}.
+
+% ---------------------------------------------------------------------
+\section{Chia dữ liệu thành 5 fold theo video}\label{sec:fold}
+
+Do nhãn phụ thuộc vào video (Hình~\ref{fig:eda-hatevideo}) và tập test gồm các video mới, nhóm chia dữ liệu thành 5 fold \textbf{theo nhóm video}: mọi bình luận của cùng một video thuộc cùng một fold. Phép chia sử dụng phương pháp K-fold phân tầng theo nhóm (StratifiedGroupKFold trong thư viện scikit-learn, với nhóm là video và phân tầng theo nhãn), seed 48; độ lệch tỷ lệ nhãn tối đa giữa các fold chỉ là 0,0011 (Bảng~\ref{tab:folds}). Tất cả mô hình trong đồ án sử dụng chung một phép chia này.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Năm fold chia theo video: số mẫu, số video và phân bố nhãn.}
+\label{tab:folds}
+\begin{tabular}{@{}rrrll@{}}
+\toprule
+Fold & Số mẫu & Số video & A: no / yes & B: no / implicit / explicit \\
+\midrule
+0 & 599 & 49 & 333 / 266 & 282 / 155 / 162 \\
+1 & 599 & 51 & 334 / 265 & 282 / 155 / 162 \\
+2 & 597 & 52 & 332 / 265 & 281 / 154 / 162 \\
+3 & 597 & 50 & 332 / 265 & 281 / 154 / 162 \\
+4 & 597 & 41 & 332 / 265 & 281 / 154 / 162 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tiểu kết chương}
+Tập dữ liệu tiếng Anh gồm 2.989 bình luận từ 243 video, mất cân bằng nhẹ (lớp \code{no} chiếm khoảng một nửa). Hai nhãn A và B có liên hệ chặt chẽ (Cramér's V bằng 0,528) nhưng không trùng nhau. 70,3\% bình luận thù ghét không chứa từ chỉ danh tính, và tỷ lệ thù ghét khác biệt lớn giữa các video. Phân tích thủ công 65 mẫu cho thấy lớp implicit chủ yếu dựa vào hàm ý, mỉa mai và ngữ cảnh video, với ranh giới nhãn đôi khi gây tranh luận. Dữ liệu được chia thành 5 fold theo video nhằm mô phỏng điều kiện tập test gồm các video mới.
