@@ -1,0 +1,77 @@
+% =====================================================================
+\chapter{Kết luận}\label{chap:ketluan}
+% =====================================================================
+
+Chương này tổng kết các kết quả đạt được so với mục tiêu đặt ra, trình bày những hạn chế của đồ án, đề xuất hướng phát triển, và rút ra các bài học về phương pháp cũng như các lưu ý đạo đức khi làm việc với dữ liệu ngôn từ thù ghét.
+
+\section{Kết quả đạt được}
+Bảng~\ref{tab:muctieu} đối chiếu từng mục tiêu cụ thể với kết quả tương ứng.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Đối chiếu mục tiêu cụ thể (mục~\ref{sec:muctieucuthe}) với kết quả.}
+\label{tab:muctieu}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+Mục tiêu & Kết quả \\
+\midrule
+Hiểu dữ liệu & Phân tích khám phá dữ liệu (EDA) với 8 hình; phân tích thủ công 65 mẫu (tài liệu đính kèm); xác định 6 đặc điểm gây khó. \\
+Đánh giá đáng tin cậy & Chia 5 fold theo video (có bằng chứng rò rỉ khi chia ngẫu nhiên, mức chênh lên tới 0,057); kiểm tra tự động tính hợp lệ của OOF; cross-fitting ở tầng quyết định; quy tắc chấp nhận đặt trước. \\
+So sánh có kiểm soát & TF-IDF, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, học đa nhiệm, 4 kiểu đưa ngữ cảnh, Qwen2.5 zero-shot và few-shot. DeBERTa-v3 là mô hình đơn tốt nhất (A 0,7404; B 0,6041). \\
+Kết hợp mô hình & A: stacking 10 mô hình, OOF \textbf{0,7587 $\pm$ 0,0073}; B: trung bình 3 mô hình kèm hiệu chỉnh độ lệch, OOF \textbf{0,6159 $\pm$ 0,0170}. \\
+Phân tích lỗi & Ma trận nhầm lẫn, 30 mẫu lỗi, 4 nhóm lỗi chính; giải thích nguyên nhân phương án dùng A hỗ trợ B không hiệu quả. \\
+Diễn tập và đóng băng & Hai lần diễn tập trên fold giấu nhãn (diễn tập thứ hai: A 0,7474; B 0,6317); khắc phục lỗi lệch phân phối; đóng băng hệ thống trước khi tập test được phát hành. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về mặt kỹ thuật, đồ án rút ra ba kết quả chính. Thứ nhất, các mô hình ngôn ngữ tiền huấn luyện vượt xa mô hình dựa trên từ vựng, đặc biệt ở Subtask B. Thứ hai, việc kết hợp mô hình đem lại thêm 0,012–0,018 macro-F1 so với mô hình đơn tốt nhất. Thứ ba, ngữ cảnh video và LLM zero-shot/few-shot, dù có cơ sở lý thuyết, chưa đem lại cải thiện trong thiết lập của đồ án. Về mặt phương pháp, đồ án cho thấy giá trị của việc \emph{đặt quy tắc quyết định trước khi xem kết quả} và \emph{diễn tập toàn quy trình trước giai đoạn đánh giá chính thức}.
+
+\section{Hạn chế}
+Đồ án còn một số hạn chế sau:
+\begin{enumerate}
+  \item \textbf{Đánh giá:} điểm dùng để chọn hệ thống được tính bằng cross-fitting ở tầng quyết định, chưa phải kiểm định chéo lồng (nested cross-validation) cho toàn pipeline. Diễn tập sử dụng fold 0, vốn đã tham gia quá trình phát triển, nên kết quả diễn tập có phần lạc quan.
+  \item \textbf{Chỉ dùng một seed (42):} độ lệch chuẩn giữa các fold (0,010–0,026) có cùng bậc với nhiều mức cải thiện được báo cáo, nên chưa tách được các cải thiện cỡ 0,005 khỏi nhiễu.
+  \item \textbf{Nhiều phép so sánh:} 6 chiến lược ensemble và 4 biến thể stacking qua 2 vòng chọn làm tăng rủi ro chọn được kết quả tốt do ngẫu nhiên. Diễn tập cho thấy stacking cho Subtask A thấp hơn trung bình đều trên fold giấu nhãn ở cả hai lần.
+  \item \textbf{Lớp \code{yes\_implicit}:} F1 của lớp này ở hệ thống B cuối (0,4426) thấp hơn ở hệ thống B trước đó (0,4631); macro-F1 tăng chủ yếu nhờ lớp \code{no} và \code{yes\_explicit}.
+  \item \textbf{Ngữ cảnh:} các cách đưa tiêu đề và mô tả video đã thử đều không cải thiện kết quả, trong khi guideline của ban tổ chức nhấn mạnh vai trò của ngữ cảnh.
+  \item \textbf{Qwen2.5:} chỉ được đánh giá trên fold 0, dùng bản lượng tử hoá Q4\_K\_M, nhận đầu vào khác với các mô hình có giám sát và không cung cấp xác suất để kết hợp.
+  \item \textbf{Môi trường:} máy cá nhân và Kaggle dùng các phiên bản thư viện khác nhau (Transformers 5.14.1, 5.16.1, 5.20.2); khả năng tái lập kết quả phụ thuộc vào phần cứng và phiên bản thư viện.
+  \item \textbf{Chưa có điểm test chính thức} tại thời điểm nộp báo cáo.
+\end{enumerate}
+
+\section{Hướng phát triển}
+Từ các hạn chế trên, nhóm đề xuất các hướng phát triển sau:
+\begin{itemize}
+  \item \textbf{Chạy nhiều seed} để ước lượng mức nhiễu trước khi chấp nhận các cải tiến nhỏ.
+  \item \textbf{Đánh giá chặt chẽ hơn:} bổ sung một phép chia ngoài (outer split) để thực hiện kiểm định chéo lồng cho toàn pipeline.
+  \item \textbf{Sử dụng ngữ cảnh có chọn lọc (gated late fusion):} mã hoá bình luận và ngữ cảnh riêng biệt, dùng một cổng học được để quyết định khi nào ngữ cảnh hữu ích; tách tín hiệu của bình luận khỏi phần thông tin dùng chung theo video.
+  \item \textbf{Mô hình hoá Subtask B như bài toán phân loại có thứ tự} (\code{no} $<$ \code{yes\_implicit} $<$ \code{yes\_explicit}) hoặc dùng nhãn mềm ở vùng ranh giới, phù hợp với quan sát rằng lỗi giữa các lớp liền kề chiếm đa số.
+  \item \textbf{Chính quy hoá khi fine-tune} (R-Drop, huấn luyện đối kháng FGM) cho thành phần mạnh nhất; lợi ích kỳ vọng nhỏ và cần được kiểm chứng bằng so sánh cặp.
+  \item \textbf{Dùng LLM sinh lời giải thích} làm tín hiệu huấn luyện cho mô hình nhỏ; hướng này tốn nhiều giờ GPU và hiệu quả chưa chắc chắn.
+  \item \textbf{Mở rộng} sang Subtask C và các ngôn ngữ khác của task; viết bài báo mô tả hệ thống (system paper) cho SemEval-2027.
+\end{itemize}
+
+\section{Bài học rút ra}
+Quá trình thực hiện đồ án đem lại các bài học sau:
+\begin{enumerate}
+  \item \textbf{Chia dữ liệu đúng cách quan trọng ngang với việc chọn mô hình.} Chia ngẫu nhiên trên dữ liệu có cấu trúc theo video làm điểm số bị thổi phồng tới 0,057, lớn hơn khoảng cách giữa phần lớn các mô hình.
+  \item \textbf{Kiểm tra tự động dữ liệu trung gian.} Bước kiểm tra tính hợp lệ của OOF đã phát hiện một mô hình cho dự đoán NaN trước khi mô hình này làm sai lệch ensemble mà không được nhận ra.
+  \item \textbf{Khi mô hình không học được, cần kiểm tra cả hạ tầng.} Lỗi của DeBERTa-v3 không nằm ở kiến trúc hay siêu tham số, mà ở kiểu dữ liệu của checkpoint.
+  \item \textbf{Đặt quy tắc trước và tuân thủ quy tắc.} Quy tắc ``mức tăng $\geq$ 0,005 và vượt ở 5/5 fold'' đã loại stacking cho Subtask B dù trung bình cao hơn; quy tắc dung sai $-$0,01 cho diễn tập giúp các quyết định không phụ thuộc vào cảm tính.
+  \item \textbf{Diễn tập phát hiện được lỗi mà OOF không phản ánh.} Hiện tượng lệch phân phối khi áp mô hình tầng hai và tham số hiệu chỉnh độ lệch lên xác suất đã lấy trung bình chỉ xuất hiện khi chạy lại toàn bộ quy trình suy luận test.
+  \item \textbf{Đọc trực tiếp dữ liệu.} Phân tích thủ công 65 mẫu giải thích được những điều mà con số không thể hiện: vì sao lớp \code{yes\_implicit} khó, vì sao ngữ cảnh cần thiết nhưng chưa giúp ích, và vì sao tín hiệu của Subtask A không cải thiện được Subtask B.
+  \item \textbf{Báo cáo trung thực các giới hạn.} Việc trình bày cả những kết quả không như kỳ vọng (ngữ cảnh, LLM, phương án dùng A hỗ trợ B, stacking trên fold giấu nhãn) giúp người đọc đánh giá đúng năng lực của hệ thống.
+\end{enumerate}
+
+\section{Lưu ý đạo đức}\label{sec:daoduc}
+\begin{itemize}
+  \item Dữ liệu chứa nội dung kỳ thị và gây tổn thương. Theo guideline của ban tổ chức \citep{sqe2026}, người làm việc với dữ liệu cần lưu ý rủi ro này và bảo vệ sức khoẻ tinh thần của người phân tích.
+  \item Bình luận chỉ được trích dẫn cho mục đích phân tích học thuật; từ miệt thị được che một phần. Nhãn sử dụng là nhãn gốc của ban tổ chức; nhận định ``nhãn có thể gây tranh luận'' là ý kiến phân tích, không được dùng để sửa dữ liệu hay sửa hệ thống đã đóng băng.
+  \item Dữ liệu đã được ẩn danh hoá; nhóm không tìm cách xác định người viết bình luận và không phân phối lại dữ liệu gốc.
+  \item Hệ thống tự động có thể báo nhầm lời phản ngôn hoặc lời phê phán chính trị là thù ghét (Chương~\ref{chap:loi}). Nếu được dùng trong kiểm duyệt nội dung thực tế, hệ thống chỉ nên đóng vai trò hỗ trợ, với con người xem xét các quyết định cuối cùng.
+\end{itemize}
+
+\section{Tiểu kết chương}
+
+Đồ án đã xây dựng và đóng băng một hệ thống cho StereoQueerEval Subtask A (stacking, macro-F1 OOF 0,7587) và Subtask B (trung bình kèm hiệu chỉnh độ lệch, macro-F1 OOF 0,6159), với quy trình đánh giá chặt chẽ và diễn tập toàn quy trình trước giai đoạn đánh giá chính thức. Các hạn chế lớn nhất là hiệu năng thấp ở lớp thù ghét ngầm, việc chưa khai thác được ngữ cảnh video và việc chỉ sử dụng một seed. Bài học quan trọng nhất của đồ án là đánh giá đúng cách, kiểm tra tự động và đặt quy tắc quyết định trước có vai trò không kém việc lựa chọn mô hình mạnh.
