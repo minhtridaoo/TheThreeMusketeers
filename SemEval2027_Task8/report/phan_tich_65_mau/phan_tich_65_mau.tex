@@ -1,0 +1,250 @@
+% Phân tích thủ công 65 mẫu ngữ liệu — StereoQueerEval EN (SemEval-2027 Task 8)
+% Biên dịch: xelatex phan_tich_65_mau.tex (chạy 2 lần).
+% Các bảng trong tex/ do select_65.py sinh ra; chạy lại script trước nếu đổi mẫu hoặc nhận xét.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2cm,right=2cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.9]
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+
+\usepackage[table]{xcolor}
+\usepackage{booktabs,longtable,array,multirow}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\newcommand{\tep}[1]{\nolinkurl{#1}}   % đường dẫn tệp, ngắt dòng được (chỉ dùng trong phụ lục)
+
+\definecolor{xanh}{RGB}{31,78,121}
+\definecolor{xam}{RGB}{105,105,105}
+\definecolor{nen}{RGB}{232,239,246}
+\definecolor{nhanno}{RGB}{30,120,60}
+\definecolor{nhanim}{RGB}{196,110,0}
+\definecolor{nhanex}{RGB}{185,30,30}
+\newcommand{\nhanNo}[1]{\textcolor{nhanno}{\textbf{#1}}}
+\newcommand{\nhanIm}[1]{\textcolor{nhanim}{\textbf{#1}}}
+\newcommand{\nhanEx}[1]{\textcolor{nhanex}{\textbf{#1}}}
+\newcommand{\mau}[1]{\texttt{#1}}   % tên nhãn, tên trường dữ liệu, ID mẫu
+
+\titleformat{\section}{\Large\bfseries\color{xanh}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{xanh}}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{xam}Phân tích thủ công 65 mẫu ngữ liệu — StereoQueerEval EN}
+\fancyhead[R]{\small\color{xam}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+% ------------------------------- Trang đầu -------------------------------
+\thispagestyle{plain}
+\begin{center}
+{\small ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+\textbf{TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN}}\\[2pt]
+{\small Môn học: Xử lý Ngôn ngữ Tự nhiên — Lớp CS221.R12}\\[-2pt]
+{\color{xanh}\rule{0.6\linewidth}{0.6pt}}\\[10pt]
+{\LARGE\bfseries\color{xanh} Phân tích thủ công 65 mẫu ngữ liệu}\\[6pt]
+{\large Bộ dữ liệu StereoQueerEval (SemEval-2027 Task~8), tiếng Anh:\\
+phát hiện khuôn mẫu và ngôn từ thù ghét nhắm vào cộng đồng LGBTQIA+}\\[10pt]
+\begin{tabular}{c@{\hspace{1.6cm}}c@{\hspace{1.6cm}}c}
+Đào Xuân Minh Trí & Hoàng Minh Triết & Phan Minh Trí \\
+{\small MSSV: 24521826} & {\small MSSV: 24521847} & {\small MSSV: 24521843}
+\end{tabular}\\[8pt]
+{\small Giảng viên hướng dẫn: TS. Nguyễn Trọng Chỉnh}\\[2pt]
+{\small Thành phố Hồ Chí Minh, tháng 12 năm 2026}
+\end{center}
+
+\begin{tcolorbox}[colback=red!4,colframe=nhanex!70,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\small\textbf{Cảnh báo nội dung.} Tài liệu trích nguyên văn các bình luận có nội dung kỳ thị, xúc phạm và thù ghét nhắm vào người LGBTQIA+. Các bình luận chỉ được trích để phân tích ngôn ngữ và không phản ánh quan điểm của nhóm. Từ miệt thị (slur) đã được che một phần (ví dụ \emph{f*g}, \emph{tr*nny}); xem thêm mục~\ref{sec:daoduc}.
+\end{tcolorbox}
+
+% =====================================================================
+\section{Nguồn dữ liệu}
+
+Ngữ liệu sử dụng là \textbf{StereoQueerEval}, bộ dữ liệu của SemEval-2027 Task~8. Các bình luận được ban tổ chức thu thập từ YouTube qua YouTube Data API v3, trên các kênh tin tức và truyền thông, bằng một bộ từ khoá liên quan đến LGBTQIA+. Mỗi mẫu là một bộ ba văn bản gồm tiêu đề video (\mau{yt\_title}), mô tả video (\mau{yt\_description}) và bình luận (\mau{yt\_comment}), kèm nhãn vàng cho ba subtask. Tài liệu hướng dẫn dành cho người tham gia (sau đây gọi là \emph{guideline}) nhấn mạnh rằng bình luận cần được diễn giải \emph{cùng} tiêu đề và mô tả, vì ngữ cảnh có thể cần thiết để xác định nhãn. Đồ án chỉ sử dụng tập huấn luyện tiếng Anh, gồm \textbf{2.989 bình luận từ 243 video}. Thông tin định danh người dùng đã được ban tổ chức ẩn danh hoá (tên kênh được thay bằng \mau{[CHANNEL]}, đường dẫn được thay bằng \mau{[URL]}).
+
+Bộ dữ liệu và các tài liệu liên quan:
+\begin{itemize}
+  \item Kho dữ liệu chính thức (GitHub): \url{https://github.com/StereoQueerEval/StereoQueerEval_SemEval-2027}.
+  \item Trang chủ của task: \url{https://stereoqueereval.github.io}.
+  \item Guideline: \emph{StereoQueerEval -- Guidelines for Participants}, phiên bản 1 (18/09/2026).
+\end{itemize}
+Theo guideline (mục 4), dữ liệu chỉ được cấp sau khi người tham gia đọc và đồng ý với thoả thuận sử dụng dữ liệu (Data Usage Agreement) của ban tổ chức.
+
+\subsection{Nhãn sử dụng}
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{10.8cm}}
+\toprule
+Subtask & Nhãn & Định nghĩa (tóm tắt guideline, mục 3) \\
+\midrule
+A — khuôn mẫu & \nhanEx{yes} / \nhanNo{no} & Bình luận có chứa khuôn mẫu (niềm tin khái quát, đơn giản hoá hoặc cố định) về người LGBTQIA+ hay không. \\
+\midrule
+\multirow{3}{2.5cm}{B — ngôn từ thù ghét} & \nhanEx{yes\_explicit} & Thù ghét công khai: slur, lời xúc phạm trực tiếp hoặc biểu đạt thù ghét lộ liễu. \\
+ & \nhanIm{yes\_implicit} & Thù ghét gián tiếp, hàm ý hoặc mã hoá: xúc phạm ngầm, khuôn mẫu miệt thị, các dạng gián tiếp khác. \\
+ & \nhanNo{no} & Trung lập, ủng hộ hoặc không thù ghét. \\
+\midrule
+C — đích (chỉ ghi kèm) & \mau{group\_t}, \mau{individual\_g}, … & Loại đích (cá nhân/nhóm) và danh tính bị nhắm tới: l, g, b, t, q, i, a, nb, lgbtqia+. Chỉ có ở mẫu thù ghét; đồ án không thực hiện subtask này. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Cách chọn 65 mẫu}\label{sec:chonmau}
+
+65 mẫu trong tài liệu được nhóm \textbf{chọn có chủ đích} nhằm minh hoạ các hiện tượng ngôn ngữ đặc trưng của từng ô nhãn A $\times$ B, phục vụ phân tích định tính cho chương Dữ liệu và chương Phân tích lỗi của báo cáo chính. Quy trình gồm năm bước:
+\begin{enumerate}
+  \item \textbf{Phân bổ hạn mức theo ô.} Mỗi ô trong 6 ô A $\times$ B đều có mẫu (từ 8 đến 14 mẫu); các ô hiếm và các ô thuộc lớp \mau{yes\_implicit} được lấy nhiều hơn tỉ lệ thực tế để thuận tiện quan sát.
+  \item \textbf{Dò ứng viên.} Trong từng ô, ứng viên được lọc tự động theo các bộ lọc từ khoá và độ dài (slur, từ ngữ tôn giáo, dấu hiệu mỉa mai, bình luận ngắn không chứa từ chỉ danh tính, bình luận rất ngắn hoặc rất dài), sau đó được rút ngẫu nhiên với hạt giống (seed) cố định 2027.
+  \item \textbf{Đọc và chọn thủ công.} Nhóm đọc từng ứng viên cùng tiêu đề và mô tả video, ưu tiên các mẫu minh hoạ: khuôn mẫu ngầm, mỉa mai/châm biếm, trích dẫn Kinh Thánh, slur, mẫu cần ngữ cảnh video, mẫu có nhãn gây tranh luận, bình luận rất ngắn hoặc rất dài.
+  \item \textbf{Kế thừa phân tích lỗi.} 21 mẫu (đánh dấu $^\dagger$ trong bảng~\ref{tab:chitiet}) được lấy từ 30 mẫu lỗi đã được nhóm ghi chú thủ công trong phần phân tích lỗi của mô hình đa nhiệm Twitter-RoBERTa chỉ đọc bình luận. Nhận xét trong tài liệu này kế thừa nội dung ghi chú gốc nhưng chuyển trọng tâm từ câu hỏi “vì sao mô hình sai” sang câu hỏi “vì sao nhãn được gán như vậy”.
+  \item \textbf{Cố định và kiểm tra.} Danh sách 65 mẫu cùng nhận xét được cố định trong mã nguồn; mỗi lần sinh tài liệu, chương trình đối chiếu nhãn của từng mẫu với tệp dữ liệu gốc và kiểm tra lại các số đếm được nêu trong nhận xét (chi tiết ở phụ lục).
+\end{enumerate}
+
+\textbf{Lưu ý về tính đại diện: 65 mẫu này không phải là mẫu ngẫu nhiên đại diện.} Các mẫu được chọn vì có giá trị minh hoạ, có độ khó cao hoặc có nhãn gây tranh luận. Do đó, tỉ lệ nhãn, tỉ lệ hiện tượng và tỉ lệ độ khó trong 65 mẫu \emph{không} được dùng để suy ra phân phối của toàn bộ dữ liệu hay tỉ lệ lỗi của mô hình; các tỉ lệ này chỉ có giá trị minh hoạ định tính.
+
+\subsection{Thống kê 65 mẫu theo nhãn}
+
+\begin{table}[h]
+\centering\small
+\caption{Phân bố nhãn A và B trong 65 mẫu so với toàn bộ 2.989 mẫu EN. “Hệ số” = tỉ lệ trong 65 mẫu / tỉ lệ thật ($>1$: lấy quá mức).}
+\label{tab:nhan}
+\input{tex/bang_thong_ke_nhan.tex}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Phân bố theo ô A $\times$ B: số mẫu (tỉ lệ) trong 65 mẫu và trong toàn bộ 2.989 mẫu.}
+\label{tab:AxB}
+\input{tex/bang_o_AxB.tex}
+\end{table}
+
+Các lớp hiếm được \textbf{chủ ý lấy quá mức}: ô A = \mau{no}, B = \mau{yes\_explicit} chiếm 12,3\% trong 65 mẫu nhưng chỉ chiếm 5,4\% dữ liệu (gấp 2,3 lần); ô A = \mau{yes}, B = \mau{no} chiếm 13,8\% so với 8,7\%; lớp \mau{yes\_implicit} chiếm 35,4\% so với 25,8\%. Ngược lại, ô phổ biến nhất (A = \mau{no}, B = \mau{no}, 38,4\% dữ liệu) chỉ chiếm 20,0\% trong 65 mẫu. Toàn bộ số liệu ở cột “Toàn bộ” được tính trực tiếp từ tệp dữ liệu huấn luyện gốc và khớp với phân phối nhãn trong báo cáo chính.
+
+\subsection{Thống kê theo hiện tượng và độ khó}
+
+Mỗi mẫu được gán thủ công một hoặc nhiều nhãn hiện tượng; hai nhãn độ dài được gán tự động theo số từ (tách theo khoảng trắng), với cùng ngưỡng đã dùng trong phân tích Macro-F1 theo độ dài ở báo cáo chính (nhóm 1–5 từ và nhóm trên 80 từ). \textbf{Độ khó} là đánh giá chủ quan của nhóm về mức độ khó khi xác định nhãn lúc đọc bình luận cùng tiêu đề và mô tả video: \emph{Dễ} — dấu hiệu bề mặt rõ ràng (slur, xúc phạm trực tiếp, lời ủng hộ rõ ràng); \emph{TB} — cần đọc kỹ hoặc cần tiêu đề, nhưng nhãn không gây tranh cãi; \emph{Khó} — phải suy luận lập trường, hàm ý hoặc mỉa mai, hoặc nhãn có thể tranh luận.
+
+\begingroup\small
+\setlength{\LTpre}{4pt}
+\input{tex/bang_hien_tuong.tex}
+\endgroup
+
+\begin{table}[h]
+\centering\small
+\caption{Độ khó (đánh giá của nhóm) theo ô A $\times$ B.}
+\label{tab:dokho}
+\input{tex/bang_do_kho.tex}
+\end{table}
+
+Có hai quan sát định tính: (i) không có mẫu \mau{yes\_implicit} nào được xếp mức \emph{Dễ}, và 12/23 mẫu implicit được xếp mức \emph{Khó}; (ii) 31/65 mẫu được đánh dấu \emph{cần ngữ cảnh video}, tức không thể gán nhãn chắc chắn nếu chỉ đọc bình luận. Do cách chọn mẫu, các con số này chỉ mô tả 65 mẫu được chọn.
+
+% =====================================================================
+\clearpage
+\section{Bảng chi tiết 65 mẫu}
+
+Bảng~\ref{tab:chitiet} trình bày bình luận gốc và nhận xét phân tích thủ công cho từng mẫu, được sắp theo 6 nhóm ô nhãn (A = no trước, A = yes sau; trong mỗi giá trị của A, theo thứ tự B = no $\rightarrow$ implicit $\rightarrow$ explicit) để tiện so sánh giữa các lớp. Quy ước trình bày:
+\begin{itemize}
+  \item \textbf{ID} là phần số của \mau{StereoQueerEval\_id} (ví dụ \mau{1250} tương ứng \mau{training\_EN\_1250}); dòng nhỏ bên dưới là fold trong cách chia 5 fold theo video của đồ án. Dấu $^\dagger$ đánh dấu mẫu lấy từ tập 30 mẫu phân tích lỗi.
+  \item Cột \textbf{Video / Bình luận}: dòng in nghiêng là tiêu đề video đã rút gọn, tiếp theo là bình luận nguyên văn (giữ nguyên lỗi chính tả) kèm số từ. Slur được che một phần; emoji được thay bằng mô tả trong ngoặc vuông. Bình luận dài hơn 150 từ được rút gọn, giữ phần đầu và phần cuối; phần lược bỏ được ghi là […].
+  \item Mã màu nhãn: \nhanNo{no}, \nhanIm{implicit} (= \mau{yes\_implicit}), \nhanEx{explicit} (= \mau{yes\_explicit}); với Subtask A: \nhanEx{yes} / \nhanNo{no}.
+  \item Nhận xét là \emph{diễn giải của nhóm} về nhãn do ban tổ chức cung cấp; nhóm không sửa nhãn. Các cụm “nhãn gốc” và “người gán nhãn” trong nhận xét đều chỉ nhãn trong dữ liệu gốc.
+\end{itemize}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\input{tex/bang_chi_tiet.tex}
+\endgroup
+
+% =====================================================================
+\section{Tổng hợp hiện tượng quan sát được}
+
+\subsection{Ngữ cảnh video thường quyết định nhãn}\label{sec:ngucanh}
+Nhiều bình luận gần như trung tính khi đứng riêng và chỉ mang nghĩa thù ghét khi đặt cạnh tiêu đề: “Respect to Turkish police.” (\mau{2457}) dưới tin cảnh sát giải tán cuộc diễu hành Pride; “Thank you for your service sir!” (\mau{1240}) gửi một nữ cựu binh chuyển giới; “QUEEN!” (\mau{2003}) lặp lại lời châm chọc của một chính trị gia; ba emoji cười dưới tin một imam đồng tính bị bắn chết (\mau{2399}); đoạn Châm Ngôn “Pride goes before destruction” dưới video kỷ niệm Pride (\mau{1464}). Chiều ngược lại cũng tồn tại: “impeach” (\mau{1250}) chỉ được hiểu là phản đối chính trị nhờ tiêu đề. Đây là lý do guideline yêu cầu đọc bình luận cùng tiêu đề và mô tả.
+
+\subsection{Ranh giới implicit/explicit không phải lúc nào cũng nhất quán}\label{sec:imex}
+Guideline mô tả explicit là công kích trực tiếp (slur, xúc phạm), còn implicit là công kích gián tiếp hoặc mã hoá. Tuy nhiên, trong dữ liệu có những cặp mẫu tương tự nhau nhưng mang nhãn khác nhau:
+\begin{itemize}
+  \item Ca ngợi chính quyền chống LGBT: “God bless the Hungarian leadership!” (\mau{0976}) là explicit, còn “Respect to Turkish police.” (\mau{2457}) là implicit.
+  \item Kỳ thị nhân danh tôn giáo với giọng ôn hoà: \mau{2451} (“Jesus can change you”) và \mau{1339} (“God doesn’t hate gay people…”) là explicit, còn \mau{1828} (“pray for these misguided people”) là implicit.
+  \item Phủ nhận bản dạng giới: “a full-grown man, playing dress-up” (\mau{0784}) là explicit, còn dấu ngoặc kép quanh “woman” (\mau{1675}) hay việc gọi bằng “he” (\mau{0335}) là implicit; trong khi đó “‘her sperm’. What nonsense.” (\mau{0334}), không chứa lời xúc phạm, vẫn là explicit.
+  \item Gắn người đồng tính với ấu dâm: \mau{2140} là implicit, \mau{0370} là explicit.
+\end{itemize}
+Bên cạnh đó cũng có những quy ước rất nhất quán: cả 6 bình luận ngắn mang ý “hôn nhân chỉ giữa nam và nữ” đều có A = yes, B = explicit (\mau{0407}). Nhìn chung, lời \emph{khẳng định thẳng} (“là đàn ông”, “hôn nhân chỉ giữa nam và nữ”) thường được gán explicit dù không có slur, còn lời \emph{ám chỉ} (qua đại từ, dấu câu, ẩn dụ) thường được gán implicit. Tuy vậy, xu hướng này không giải thích được mọi trường hợp, và mức độ gay gắt của từ ngữ không tự quyết định nhãn.
+
+\subsection{Ranh giới implicit/no: mỉa mai, câu hỏi tu từ và kỳ thị nhân từ}\label{sec:imno}
+Các mẫu implicit khó nhất có bề mặt trung tính hoặc tích cực: lời cảm ơn kèm emoji mỉm cười nhưng nói “tôi nôn ra” (\mau{2751}); câu hỏi tu từ về độ tuổi được đổi tên (\mau{1054}); lối chơi chữ “heterophobics” (\mau{2905}); lời cầu nguyện cho “misguided people” (\mau{1828}). Ngược lại, có mẫu chứa khuôn mẫu rõ ràng nhưng được gán B = no, như khẳng định “all gays” có thể lây HIV (\mau{1046}); cũng có mẫu mơ hồ được gán no, như câu hỏi tu từ có hai cách đọc (\mau{1711}). Nhóm đánh dấu 16/65 mẫu là \emph{nhãn gây tranh luận}; phần lớn các mẫu này nằm ở ranh giới của lớp implicit.
+
+\subsection{Độc hại bề mặt không đồng nghĩa với thù ghét: đích công kích và phản ngôn}
+Các bình luận có lời lẽ gay gắt, từ tục hoặc lời xúc phạm nhưng nhắm vào người kỳ thị (\mau{0547}), chính trị gia (\mau{1582}, \mau{1250}) hay hành vi của một cá nhân (\mau{1733}) đều có B = no. Các mẫu phản ngôn nhắc lại lời kỳ thị để bác bỏ (\mau{1945}, \mau{2332}, \mau{2744}) cũng được gán no. Riêng nhãn A xử lý khuôn mẫu được nhắc lại theo hai cách: trong 8 mẫu phản ngôn, 4 mẫu có A = yes (\mau{0010}, \mau{0044}, \mau{0463}, \mau{2350}, thường là người trong cuộc thuật lại định kiến) và 4 mẫu có A = no (\mau{1945}, \mau{2744}, \mau{0547}, \mau{2332}). Vì vậy, phân biệt \emph{nhắc lại} (mention) với \emph{sử dụng} (use) là một khó khăn thực sự, kể cả đối với người gán nhãn.
+
+\subsection{Slur: không phải điều kiện đủ, cũng không phải điều kiện cần}
+Slur là tín hiệu mạnh cho lớp explicit (8/9 mẫu có slur là explicit), nhưng: (i) slur có thể xuất hiện ở dạng được nhắc đến để phê phán (\mau{2332}, B = no); (ii) slur có thể bị dùng lệch danh tính, như “f*g” nhắm vào phụ nữ chuyển giới (\mau{0130}); (iii) biệt danh mã hoá như “alphabet mafia” được gán explicit (\mau{2521}); (iv) có slur nhưng A vẫn là no (\mau{1019}, \mau{2933}). Hơn nữa, theo thống kê khám phá dữ liệu trong báo cáo chính, 70,3\% bình luận thù ghét không chứa từ chỉ danh tính nào, nên cách tiếp cận dựa trên danh sách từ khoá là không đủ.
+
+\subsection{Độ dài: bình luận rất ngắn và rất dài gây khó theo những cách khác nhau}
+Bình luận dài 1–5 từ (“Clownworld”, “impeach”, “Sodom and commora”) dồn toàn bộ ý nghĩa vào một ẩn dụ hoặc vào ngữ cảnh video. Bình luận rất dài (\mau{1044}, 312 từ; \mau{2332}, 172 từ) thường dễ hiểu đối với người đọc nhưng vượt giới hạn 128 token của các mô hình chỉ đọc bình luận, và tín hiệu có thể nằm ở cuối văn bản (\mau{2613}: “it’s a cult”). Báo cáo chính ghi nhận Macro-F1 của Subtask B giảm dần theo độ dài bình luận, từ 0,660 ở nhóm 1–5 từ xuống 0,545 ở nhóm 41–80 từ, rồi tăng lại 0,595 ở nhóm trên 80 từ; tuy nhiên, tỉ lệ nhãn thù ghét cũng thay đổi theo độ dài (63,7\% ở nhóm 1–5 từ so với 45,2\% ở nhóm trên 80 từ), nên xu hướng đó không chỉ do độ dài.
+
+\subsection{A và B liên quan nhưng không trùng nhau}
+Ô A = yes, B = no (8,7\% dữ liệu) chứa các khuôn mẫu không kèm thù ghét: người đồng tính “tình cảm hơn nơi công cộng” (\mau{2714}), “nhìn là biết gay” (\mau{2843}). Ô A = no, B = explicit (5,4\%) chứa thù ghét không kèm khuôn mẫu: kêu gọi bạo lực (\mau{0796}), cười cợt trước cái chết (\mau{2399}). Điều này khớp với thống kê trong báo cáo chính: hệ số Cramér’s V giữa A và B là 0,528, và tỉ lệ có khuôn mẫu tăng dần theo lớp B (18,5\% ở \mau{no}, 53,9\% ở \mau{yes\_implicit}, 80,2\% ở \mau{yes\_explicit}).
+
+% =====================================================================
+\section{Hàm ý đối với mô hình}
+
+Các quan sát trên góp phần giải thích những kết quả đã báo cáo. Mọi số liệu dưới đây là \textbf{điểm phát triển} (out-of-fold, kiểm định chéo 5 fold chia theo video) của hệ thống cuối, lấy từ báo cáo chính; đây \textbf{không phải} điểm test chính thức (tập test được ban tổ chức công bố ngày 10/01/2027).
+\begin{enumerate}
+  \item \textbf{Lớp implicit là lớp khó nhất.} Hệ thống cuối cho Subtask B đạt Macro-F1 0,6159 $\pm$ 0,0170, với F1 từng lớp là \mau{no} 0,7507, \mau{yes\_implicit} 0,4426, \mau{yes\_explicit} 0,6543. Trên ma trận nhầm lẫn OOF, chỉ 320/772 mẫu implicit được dự đoán đúng; 228 mẫu bị dự đoán là \mau{no} và 224 mẫu bị dự đoán là \mau{explicit}, trong khi 214 mẫu \mau{no} bị dự đoán là implicit. Lớp implicit bị nhầm lẫn về cả hai phía, phù hợp với các quan sát ở mục~\ref{sec:imex}–\ref{sec:imno}: ranh giới hai phía của lớp này dựa vào hàm ý và quy ước gán nhãn, không dựa vào từ khoá.
+  \item \textbf{Nhầm lẫn implicit $\leftrightarrow$ no gắn với khuôn mẫu.} Trong 228 mẫu implicit bị dự đoán là \mau{no}, 49,6\% có A = yes, trong khi tỉ lệ này ở lớp \mau{no} thật chỉ là 18,5\%. Trong 65 mẫu, ba mẫu implicit có A = yes bị hệ thống cuối dự đoán là \mau{no} (theo dự đoán OOF) là \mau{0539}, \mau{0263} và \mau{2179}: khuôn mẫu được diễn đạt qua mỉa mai, qua lời trích dẫn được tán thành hoặc qua lời của người tự nhận thuộc nhóm, và bề mặt văn bản không có từ ngữ thù địch. Tuy vậy, việc dùng tín hiệu A để hỗ trợ B (stacking) đã được thử nghiệm và không cải thiện B, một phần vì nhiều mẫu \mau{no} thật cũng mang khuôn mẫu (ô A = yes, B = no; ví dụ \mau{1046}, \mau{2714}).
+  \item \textbf{Ngữ cảnh cần thiết nhưng chưa được khai thác hiệu quả.} Gần một nửa số mẫu được chọn cần tiêu đề video mới hiểu được. Tuy nhiên, trong thí nghiệm của đồ án, cả ba cách đưa tiêu đề/mô tả vào RoBERTa-base đều làm giảm Macro-F1 của B (giảm 0,0048; 0,0164 và 0,0350 so với chỉ dùng bình luận). Phân tích 65 mẫu cho thấy ngữ cảnh cần thiết thường là quan hệ giữa \emph{một từ} trong bình luận và \emph{một nhân vật/sự kiện} trong tiêu đề (“sir” $\leftrightarrow$ nữ cựu binh chuyển giới; “QUEEN” $\leftrightarrow$ “drama queen”). Việc ghép trực tiếp văn bản có thể chưa đủ để mô hình học được quan hệ này; đây là giả thuyết cho hướng phát triển và chưa được kiểm chứng.
+  \item \textbf{Nhiễu nhãn ở vùng ranh giới đặt ra giới hạn trên cho điểm số.} Với các cặp mẫu tương tự nhưng khác nhãn (mục~\ref{sec:imex}), một phần lỗi trên lớp implicit có thể bắt nguồn từ sự không nhất quán của nhãn chứ không hoàn toàn do mô hình. Do đó, không nên kỳ vọng cải thiện lớn ở lớp này chỉ bằng cách dùng mô hình lớn hơn; các hướng như xử lý nhãn mềm hoặc coi B là bài toán có thứ tự (no $<$ implicit $<$ explicit) đáng được thử nghiệm trong tương lai.
+  \item \textbf{Mô hình ngôn ngữ lớn chưa giải quyết được hàm ý.} Trên fold 0, Qwen2.5-7B-Instruct ở chế độ zero-shot chỉ đạt F1 implicit 0,1611 và ở chế độ few-shot đạt 0,3402, thấp hơn rõ rệt so với các mô hình fine-tune. Các hiện tượng như mỉa mai với bề mặt tích cực (\mau{2751}) và kỳ thị nhân từ (\mau{1828}) cho thấy suy luận lập trường của người viết vẫn là phần khó.
+  \item \textbf{Đích công kích và phản ngôn.} Các mẫu \mau{0547}, \mau{1582}, \mau{1945} cho thấy mô hình cần phân biệt \emph{ai bị công kích} và \emph{lời nói là của ai}, thay vì chỉ đo mức độ độc hại. Phân tích lỗi trong báo cáo chính cũng ghi nhận nhóm lỗi “lệch đối tượng công kích”, tức báo nhầm thù ghét khi bình luận phê phán chính trị gia hay toà án.
+\end{enumerate}
+
+% =====================================================================
+\section{Lưu ý đạo đức}\label{sec:daoduc}
+\begin{itemize}
+  \item Dữ liệu chứa nội dung kỳ thị, xúc phạm và gây tổn thương. Theo guideline (mục 10), người làm việc với dữ liệu cần lưu ý rủi ro này và có biện pháp bảo vệ sức khoẻ tinh thần của người phân tích.
+  \item Bình luận chỉ được trích nhằm phân tích ngôn ngữ cho mục đích học thuật; nội dung không phản ánh quan điểm của nhóm. Slur được che một phần (ví dụ \emph{f*g}, \emph{tr*nny}, \emph{s*domite}); những từ chưa xác định được nghĩa (như “prdos”) được giữ nguyên và không suy diễn.
+  \item Dữ liệu đã được ban tổ chức ẩn danh hoá. Nhóm không tìm cách xác định người viết bình luận và không khôi phục thông tin cá nhân đã bị xoá, đúng yêu cầu của guideline. Tên các nhân vật công chúng xuất hiện vì có trong tiêu đề video gốc.
+  \item Nhãn trong tài liệu là nhãn gốc của ban tổ chức. Nhận xét là diễn giải của nhóm, không khẳng định ý định thực sự của người viết. Những chỗ nhóm cho rằng nhãn “có thể tranh luận” là ý kiến phân tích, không phải đề xuất sửa nhãn, và không được dùng để thay đổi dữ liệu huấn luyện hay hệ thống đã đóng băng.
+  \item Tệp dữ liệu 65 mẫu đi kèm tài liệu (xem phụ lục) cũng đã được che slur. Nhóm không phân phối lại toàn bộ dữ liệu gốc; người đọc cần đăng ký với ban tổ chức để truy cập.
+\end{itemize}
+
+% =====================================================================
+\clearpage
+\section*{Phụ lục: Tái lập kết quả}
+\addcontentsline{toc}{section}{Phụ lục: Tái lập kết quả}
+Tài liệu và các bảng số liệu được sinh từ thư mục \tep{report/phan_tich_65_mau/} của dự án, gồm:
+\begin{itemize}[nosep]
+  \item \tep{select_65.py}: chứa danh sách 65 mẫu cùng nhận xét; đối chiếu nhãn từng mẫu với tệp dữ liệu gốc, kiểm tra các số đếm được nêu trong nhận xét, sinh tệp CSV và các bảng LaTeX;
+  \item \tep{samples_65.csv}: 65 mẫu ở dạng bảng (ID, fold, tiêu đề rút gọn, bình luận đã che slur, nhãn A/B, đích, số từ, hiện tượng, độ khó, nhận xét, nguồn);
+  \item \tep{thong_ke_65.csv}: thống kê 65 mẫu so với toàn bộ dữ liệu;
+  \item \tep{tex/}: các bảng LaTeX sinh tự động; \tep{phan_tich_65_mau.tex}: tệp nguồn của tài liệu này.
+\end{itemize}
+Dữ liệu đầu vào (chỉ đọc): tệp huấn luyện gốc của ban tổ chức \tep{StereoQueerEval_EN_training.tsv}, tệp chia fold theo video \tep{data/splits/folds_en.csv}, tập 30 mẫu phân tích lỗi \tep{outputs/error_analysis/sample_30_B.csv} và dự đoán OOF của hệ thống cuối \tep{outputs/selection/selected_B.csv}. Bản lưu guideline trong dự án: \tep{docs/Guidelines_for_Participants_v1.pdf}. Các lệnh tái lập:
+\begin{itemize}[nosep]
+  \item \mau{python select\_65.py}: kiểm tra 65 mẫu, sinh lại CSV và các bảng trong \tep{tex/};
+  \item \mau{python select\_65.py -{}-goi-y}: in danh sách ứng viên theo ô nhãn và hiện tượng (seed 2027), tương ứng bước dò ứng viên ở mục~\ref{sec:chonmau};
+  \item \mau{xelatex phan\_tich\_65\_mau.tex}: biên dịch tài liệu (chạy hai lần để cập nhật số bảng và tham chiếu chéo).
+\end{itemize}
+
+\end{document}
