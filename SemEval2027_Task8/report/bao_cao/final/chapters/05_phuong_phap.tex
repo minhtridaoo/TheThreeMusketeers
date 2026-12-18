@@ -1,0 +1,316 @@
+% =====================================================================
+\chapter{Phương pháp}\label{chap:phuongphap}
+% =====================================================================
+
+Chương này trình bày các mô hình được nhóm khảo sát cùng lý do lựa chọn, cách kết hợp nhiều mô hình thành một hệ thống hoàn chỉnh, quy trình suy luận trên tập kiểm tra, và một ví dụ minh hoạ quá trình hệ thống gán nhãn cho một bình luận cụ thể.
+
+\section{Tổng quan hệ thống}
+
+Hình~\ref{fig:pipeline} mô tả toàn bộ quy trình của hệ thống. Dữ liệu được chia thành 5 fold theo video; mỗi \emph{mô hình thành phần} được huấn luyện 5 lần, mỗi lần để riêng một fold, nhằm sinh xác suất dự đoán ngoài fold (OOF) cho toàn bộ 2.989 mẫu. Sau khi vượt qua bộ kiểm tra tính hợp lệ, các xác suất OOF trở thành đầu vào cho tầng quyết định: với Subtask A là \textbf{stacking} bằng hồi quy logistic trên 10 mô hình, với Subtask B là \textbf{trung bình ba mô hình kèm hiệu chỉnh độ lệch (bias)}. Qwen2.5 chỉ được dùng để đối chiếu trên fold 0 và không thuộc hệ thống. Trên tập kiểm tra, mỗi thành phần sử dụng các mô hình đã huấn luyện theo từng fold để dự đoán; tham số của tầng quyết định được áp dụng theo từng fold, sau đó kết quả được lấy trung bình và ghi thành tệp nộp.
+
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=\textheight]{pipeline.pdf}
+\caption{Quy trình của hệ thống từ dữ liệu đến tệp nộp. Các mô hình thành phần (khung nét đứt) sinh xác suất OOF; tầng quyết định được chọn theo quy tắc đặt trước. Qwen (nét đứt vàng) chỉ được dùng để đối chiếu trên fold 0.}
+\label{fig:pipeline}
+\end{sidewaysfigure}
+
+Việc lựa chọn mô hình tuân theo nguyên tắc đi \emph{từ đơn giản đến phức tạp}, trong đó mỗi bước nhằm kiểm chứng một giả thuyết cụ thể:
+\begin{enumerate}[label=(\arabic*)]
+  \item Mức hiệu quả của đặc trưng từ vựng bề mặt: TF-IDF kết hợp hồi quy logistic.
+  \item Đóng góp của biểu diễn ngữ cảnh từ mô hình ngôn ngữ tiền huấn luyện: RoBERTa-base.
+  \item Lợi ích của việc tiền huấn luyện trên dữ liệu mạng xã hội và ngôn từ thù ghét: Twitter-RoBERTa-hate.
+  \item Lợi ích của kiến trúc encoder mới hơn: DeBERTa-v3-base.
+  \item Tác động của việc học đồng thời Subtask A và B lên Subtask B: học đa nhiệm.
+  \item Vai trò của ngữ cảnh video: bốn kiểu đầu vào C0–C3.
+  \item Khả năng của mô hình ngôn ngữ lớn khi không huấn luyện: Qwen2.5 ở chế độ zero-shot và few-shot.
+  \item Hiệu quả của việc kết hợp mô hình so với mô hình đơn: ensemble và stacking.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Mô hình cơ sở: TF-IDF kết hợp hồi quy logistic}
+
+Mô hình này biểu diễn mỗi bình luận bằng một vectơ thưa có số chiều rất lớn, mỗi chiều ứng với một từ, một cặp từ hoặc một chuỗi ký tự. Giá trị của một chiều lớn khi chuỗi tương ứng xuất hiện nhiều trong bình luận nhưng hiếm trong toàn bộ dữ liệu. Hồi quy logistic học một trọng số cho mỗi chiều; do đó mô hình nhận biết được từ khoá nhưng không khai thác được trật tự từ hay ngữ cảnh.
+
+Trọng số TF-IDF của chuỗi $w$ trong bình luận $c$ được tính bởi
+\[
+\operatorname{tfidf}(w,c) = \bigl(1+\log \operatorname{tf}(w,c)\bigr)\cdot\Bigl(\log\frac{1+N}{1+\operatorname{df}(w)}+1\Bigr),
+\]
+trong đó $\operatorname{tf}(w,c)$ là tần số của $w$ trong bình luận $c$ (dạng sublinear), $N$ là tổng số văn bản và $\operatorname{df}(w)$ là số văn bản chứa $w$; vectơ kết quả được chuẩn hoá theo chuẩn $L_2$. Nhóm ghép hai bộ đặc trưng: n-gram từ (1–2) và n-gram ký tự (2–5), chỉ giữ các n-gram xuất hiện trong ít nhất 2 văn bản. Bộ phân loại là hồi quy logistic (dạng softmax cho Subtask B) với trọng số lớp cân bằng (balanced) và hệ số điều chuẩn $C = 1$ \citep{pedregosa2011}. Hai biến thể đầu vào được thử nghiệm: chỉ bình luận, và bình luận kèm tiêu đề. Ngoài ra, nhóm báo cáo thêm hai mốc tham chiếu là dự đoán ngẫu nhiên (random) và dự đoán lớp đa số (majority).
+
+% ---------------------------------------------------------------------
+\section{Tinh chỉnh mô hình ngôn ngữ tiền huấn luyện}
+
+\subsection{RoBERTa-base}
+
+RoBERTa được tiền huấn luyện trên khoảng 160 GB văn bản tiếng Anh với mục tiêu dự đoán từ bị che. Nhờ đó, mỗi token được biểu diễn \emph{theo ngữ cảnh}: chẳng hạn, từ ``fair'' trong ``super fair to all those REAL women'' có biểu diễn khác với trong ``a fair trial''. Khi tinh chỉnh (fine-tune), một đầu phân loại được gắn lên biểu diễn của token đầu chuỗi và toàn bộ mạng tiếp tục được huấn luyện trên dữ liệu của bài toán.
+
+Về kiến trúc, RoBERTa \citep{liu2019} là encoder Transformer 12 lớp (khoảng 125 triệu tham số), cải tiến từ BERT ở quy trình tiền huấn luyện. Nhóm tinh chỉnh \code{roberta-base} riêng cho Subtask A và Subtask B. Đầu phân loại lấy vectơ của token đầu tiên (\code{<s>}) và lần lượt đưa qua dropout, lớp tuyến tính, hàm tanh, dropout và lớp tuyến tính đầu ra có số chiều bằng số lớp, tương tự đầu phân loại gốc của RoBERTa; hàm mất mát là cross-entropy. Cấu hình huấn luyện chung cho các mô hình Transformer được trình bày ở Bảng~\ref{tab:hyper}. Do không sử dụng dừng sớm (early stopping) mà cố định số epoch, mỗi fold không cần một tập kiểm định (validation) riêng.
+
+\subsection{Twitter-RoBERTa-hate}
+
+Mô hình này giữ nguyên kiến trúc và cấu hình huấn luyện của RoBERTa-base, chỉ thay trọng số khởi tạo bằng \code{cardiffnlp/twitter-roberta-base-hate-latest} \citep{antypas2023}. Đây là RoBERTa được tiền huấn luyện tiếp trên dữ liệu Twitter, sau đó tinh chỉnh trên tổ hợp nhiều bộ dữ liệu về ngôn từ thù ghét. Thí nghiệm này nhằm đánh giá khả năng chuyển giao tri thức miền từ dữ liệu Twitter sang bình luận YouTube về cộng đồng LGBTQIA+.
+
+\subsection{DeBERTa-v3-base và lỗi NaN}\label{sec:deberta}
+
+DeBERTa-v3 \citep{he2023} tách riêng biểu diễn nội dung và vị trí (disentangled attention) và được tiền huấn luyện theo phương pháp của ELECTRA; trên nhiều bộ đánh giá chuẩn, mô hình này vượt RoBERTa có cùng kích thước. Tuy nhiên, quá trình tích hợp DeBERTa-v3 vào hệ thống gặp một sự cố kỹ thuật đáng kể, được trình bày dưới đây theo trình tự hiện tượng, nguyên nhân, cách khắc phục và kiểm chứng.
+
+\paragraph{Hiện tượng.} Trong lần huấn luyện đầu tiên trên GPU T4, giá trị hàm mất mát huấn luyện là NaN ngay từ epoch đầu tiên ở mọi fold; mô hình suy biến về dự đoán lớp đa số (macro-F1 Subtask A trên fold 0 là 0,3573). Bộ kiểm tra OOF đã đánh dấu hai tập dự đoán là chứa giá trị không hữu hạn và loại chúng khỏi danh sách ứng viên.
+
+\paragraph{Nguyên nhân.} Giả thuyết ban đầu là hiện tượng tràn số do cơ chế tự động hạ độ chính xác (autocast) fp16 trên T4; tuy nhiên, khi chuyển sang bf16, lỗi NaN vẫn xuất hiện, nên giả thuyết này bị bác bỏ. Nguyên nhân thực sự là checkpoint \code{deberta-v3-base} được lưu ở định dạng \textbf{fp16}, và Transformers 5.x nạp nguyên kiểu dữ liệu này; kết quả là mô hình được huấn luyện trực tiếp trên trọng số fp16 mà không có bản sao trọng số chính ở fp32.
+
+\paragraph{Cách khắc phục.} Mô hình được nạp tường minh với kiểu dữ liệu fp32; huấn luyện độ chính xác hỗn hợp (mixed precision) chỉ được áp dụng cho các phép tính. RoBERTa và Twitter-RoBERTa-hate vốn được lưu ở fp32 nên không bị ảnh hưởng. Đồng thời, nhóm bổ sung bước chuẩn hoá NFKC (mục~\ref{sec:nfkc}).
+
+\paragraph{Kiểm chứng.} Chạy chẩn đoán trên fold 0 của Subtask B trong 4 epoch cho thấy hàm mất mát giảm từ 1,0467 xuống 0,4543, và macro-F1 trên tập kiểm định qua các epoch lần lượt là 0,4348; 0,5939; 0,6175 và 0,6338. Sau đó, mô hình được huấn luyện đủ 5 fold trên GPU T4 của Kaggle (bf16), mất khoảng 27,2 phút cho mỗi subtask; hàm mất mát hữu hạn và giảm đều ở cả 10 lần huấn luyện.
+
+Sự cố này cho thấy một mô hình không hội tụ chưa hẳn do năng lực mô hình kém; cần kiểm tra cả khâu nạp trọng số. Sau khi được khắc phục, DeBERTa-v3 trở thành mô hình đơn tốt nhất ở cả hai subtask (mục~\ref{sec:kq-single}).
+
+\subsection{Học đa nhiệm A/B}\label{sec:mt}
+
+Do nhãn của hai subtask có tương quan mạnh (Cramér's V bằng 0,528), một encoder học \emph{đồng thời} hai nhiệm vụ có thể tận dụng tín hiệu về sự hiện diện của khuôn mẫu để nhận diện ngôn từ thù ghét, đồng thời tiếp nhận mỗi bình luận dưới hai góc nhìn giám sát khác nhau.
+
+Kiến trúc gồm một encoder Twitter-RoBERTa-hate dùng chung và hai đầu phân loại riêng cho Subtask A (2 lớp) và Subtask B (3 lớp) (Hình~\ref{fig:mt}). Hàm mất mát là tổng
+\[
+\mathcal{L} = \mathcal{L}_A + \mathcal{L}_B ,
+\]
+trong đó $\mathcal{L}_A$ và $\mathcal{L}_B$ lần lượt là cross-entropy của đầu phân loại A và B, với trọng số bằng nhau. Biến thể \textbf{MT-cw} bổ sung trọng số lớp vào hàm mất mát để bù cho sự mất cân bằng nhãn. Ngoài ra, mỗi biến thể có thêm một phiên bản kèm hiệu chỉnh độ lệch (mục~\ref{sec:bias}).
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+\node[hopxam,text width=2.6cm] (in) {Bình luận\\(max\_length 128)};
+\node[hop,minimum height=1.6cm,text width=3.4cm,right=of in] (enc) {\textbf{Encoder dùng chung}\\Twitter-RoBERTa-hate\\(12 lớp Transformer)};
+\node[hop,fill=mauA!12,draw=mauA,text width=2.6cm,right=10mm of enc,yshift=7mm] (ha) {Đầu A\\(tuyến tính, 2 lớp)};
+\node[hopcam,text width=2.6cm,right=10mm of enc,yshift=-7mm] (hb) {Đầu B\\(tuyến tính, 3 lớp)};
+\node[right=6mm of ha,font=\small] (la) {$\mathcal{L}_A$};
+\node[right=6mm of hb,font=\small] (lb) {$\mathcal{L}_B$};
+\node[right=12mm of $(la)!0.5!(lb)$,font=\small,draw,rounded corners=2pt,inner sep=4pt] (L) {$\mathcal{L}=\mathcal{L}_A+\mathcal{L}_B$};
+\draw[mui] (in)--(enc); \draw[mui] (enc.east)--(ha.west); \draw[mui] (enc.east)--(hb.west);
+\draw[mui] (ha)--(la); \draw[mui] (hb)--(lb); \draw[mui] (la)--(L); \draw[mui] (lb)--(L);
+\end{tikzpicture}}
+\caption{Kiến trúc học đa nhiệm: một encoder dùng chung, hai đầu phân loại và hàm mất mát tổng.}
+\label{fig:mt}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Cấu hình huấn luyện các mô hình Transformer (giống nhau giữa các fold; seed 42).}
+\label{tab:hyper}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Tham số & \makecell{RoBERTa /\\Twitter-RoBERTa-hate} & \makecell{Multi-task\\(MT, MT-cw)} & DeBERTa-v3-base \\
+\midrule
+Đầu vào & C0 (bình luận) hoặc C1–C3 & bình luận & bình luận \\
+max\_length & 128 (C2, C3: 256) & 128 & 128 \\
+Learning rate & $2\cdot10^{-5}$ & $2\cdot10^{-5}$ & $2\cdot10^{-5}$ \\
+Số epoch & 4 & 4 & 4 \\
+Batch size & 16 & 16 & 8 $\times$ tích luỹ 2 \\
+\makecell[l]{Warmup / weight\\decay / dropout} & 0,1 / 0,01 / 0,1 & 0,1 / 0,01 / 0,1 & 0,1 / 0,01 / 0,1 \\
+Trọng số lớp & không & \makecell{MT: không\\MT-cw: có} & không \\
+Ghi chú & — & $\mathcal{L} = \mathcal{L}_A+\mathcal{L}_B$ & nạp fp32, NFKC, bf16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Hiệu chỉnh độ lệch (bias) theo lớp}\label{sec:bias}
+
+Một mô hình có thể xếp hạng các mẫu tốt nhưng lại dè dặt với một lớp nhất định, chẳng hạn hiếm khi dự đoán \code{yes\_implicit}. Thay vì huấn luyện lại, có thể dịch chuyển ngưỡng quyết định bằng cách cộng thêm một lượng hiệu chỉnh vào điểm của lớp bị dự đoán thiếu.
+
+Cụ thể, với vectơ xác suất $\mathbf{p} = (p_1,\dots,p_K)$ và vectơ độ lệch $\mathbf{b} = (b_1,\dots,b_K)$, quy ước $b_1 = 0$ cho lớp \code{no}, nhãn dự đoán $\hat{y}$ và xác suất sau hiệu chỉnh $\tilde{p}_k$ được xác định bởi
+\[
+\hat{y} = \arg\max_k \bigl(\log p_k + b_k\bigr),
+\qquad
+\tilde{p}_k = \frac{p_k e^{b_k}}{\sum_j p_j e^{b_j}} ,
+\]
+trong đó $K$ là số lớp. Vectơ độ lệch được tìm bằng tìm kiếm lưới với $b_k \in \{-1{,}5; -1{,}4; \dots; 1{,}5\}$, chọn vectơ cho macro-F1 cao nhất trên dữ liệu dùng để ước lượng. Điểm then chốt là độ lệch luôn được ước lượng trên OOF của \emph{4 fold còn lại}, sau đó mới được áp dụng lên fold đang đánh giá (mục~\ref{sec:crossfit}).
+
+% ---------------------------------------------------------------------
+\section{Mô hình ngôn ngữ lớn: Qwen2.5-7B-Instruct}
+
+Qwen2.5-7B-Instruct \citep{qwen2024} là mô hình cơ sở dạng mô hình ngôn ngữ lớn do ban tổ chức cung cấp. Nhóm chạy phiên bản lượng tử hoá Q4\_K\_M (7,6 tỷ tham số) trên máy cục bộ thông qua Ollama 0.40.3, với temperature bằng 0, seed 42, cửa sổ ngữ cảnh 4096 token và tối đa 64 token đầu ra. Prompt bao gồm định nghĩa nhãn trích gần nguyên văn từ hướng dẫn gán nhãn (guideline) của ban tổ chức, cùng tiêu đề, mô tả và bình luận. Chế độ đầu ra có cấu trúc (structured output) của Ollama buộc mô hình trả về một đối tượng JSON chứa đúng một nhãn hợp lệ. Hai chế độ được thử nghiệm:
+\begin{itemize}
+  \item \textbf{Zero-shot:} prompt chỉ chứa định nghĩa nhãn.
+  \item \textbf{Few-shot:} bổ sung 4 ví dụ (Subtask A) hoặc 6 ví dụ (Subtask B) lấy từ fold 1–4, không trùng ID hay video với fold 0.
+\end{itemize}
+Qwen chỉ được đánh giá trên fold 0, gồm 4 cấu hình $\times$ 599 mẫu = 2.396 dự đoán, không có dự đoán nào sai định dạng. Do Qwen chỉ trả về nhãn mà không cung cấp xác suất, mô hình này không thể đưa vào ensemble.
+
+% ---------------------------------------------------------------------
+\section{Kết hợp mô hình (ensemble)}\label{sec:ensemble}
+
+Từ các ứng viên OOF hợp lệ (9 ứng viên trong vòng lựa chọn ban đầu và 10 ứng viên sau khi bổ sung DeBERTa-v3), nhóm so sánh sáu chiến lược kết hợp. Mỗi chiến lược được ước lượng trên 4 fold và áp dụng lên fold còn lại:
+\begin{itemize}
+  \item \textbf{Best single:} chọn một mô hình đơn tốt nhất.
+  \item \textbf{Top-3 mean:} chọn ba mô hình tốt nhất và lấy trung bình xác suất.
+  \item \textbf{Greedy:} bắt đầu từ mô hình tốt nhất, lần lượt bổ sung thành phần (cho phép chọn lặp để tăng trọng số) chừng nào macro-F1 còn tăng.
+  \item Mỗi chiến lược trên có thêm một phiên bản \textbf{kèm hiệu chỉnh độ lệch}.
+\end{itemize}
+Các mốc random và majority, các OOF đã hiệu chỉnh độ lệch và Qwen không thuộc tập ứng viên.
+
+\section{Stacking}\label{sec:stacking}
+
+Trung bình đều coi mọi mô hình có vai trò như nhau. Ngược lại, stacking \citep{wolpert1992} sử dụng một mô hình tầng hai (meta-learner) để \emph{học} mức độ tin cậy dành cho từng mô hình thành phần, chẳng hạn trong tình huống DeBERTa-v3 rất chắc chắn còn TF-IDF lưỡng lự.
+
+Nhóm dùng hồi quy logistic làm mô hình tầng hai, với đặc trưng đầu vào là xác suất OOF của các thành phần (Hình~\ref{fig:stack}). Với bài toán nhị phân, mỗi thành phần $m$ đóng góp một đặc trưng logit
+\[
+z_m = \log\frac{p_m(\code{yes})}{p_m(\code{no})},
+\]
+trong đó $p_m(\cdot)$ là xác suất do thành phần $m$ dự đoán; với bài toán đa lớp, đặc trưng là $\log p_m(k)$ của từng lớp $k$. Xác suất được giới hạn trong đoạn $[10^{-6}, 1]$ và đặc trưng được chuẩn hoá trước khi huấn luyện. Hồi quy logistic dùng hệ số điều chuẩn $C = 1$, trọng số lớp cân bằng và tối đa 5000 vòng lặp. Mô hình tầng hai cũng được cross-fit: với mỗi fold $k$, mô hình được ước lượng trên OOF của 4 fold còn lại.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=2.5mm]
+\node[hopxam,text width=3.2cm] (m1) {DeBERTa-v3: $p_1$};
+\node[hopxam,text width=3.2cm,below=of m1] (m2) {Multi-task: $p_2$};
+\node[font=\small,below=0.5mm of m2] (dots) {$\vdots$};
+\node[hopxam,text width=3.2cm,below=0.5mm of dots] (m10) {TF-IDF (c+t): $p_{10}$};
+\node[hop,text width=3.2cm,right=0.8cm of m2,yshift=-4mm] (feat) {Đặc trưng\\$z_m=\log\frac{p_m}{1-p_m}$\\chuẩn hoá};
+\node[hop,fill=mauA!12,draw=mauA,text width=3.2cm,right=0.7cm of feat] (lr) {Hồi quy logistic\\$\sigma\bigl(w_0+\sum_m w_m z_m\bigr)$};
+\node[hopcam,text width=2.0cm,right=0.7cm of lr] (out) {$P(\code{yes})$\\$\Rightarrow$ nhãn A};
+\draw[mui] (m1.east)--(feat); \draw[mui] (m2.east)--(feat); \draw[mui] (m10.east)--(feat);
+\draw[mui] (feat)--(lr); \draw[mui] (lr)--(out);
+\end{tikzpicture}
+\caption{Stacking cho Subtask A: 10 xác suất OOF được chuyển thành logit và đưa vào hồi quy logistic tầng hai. TF-IDF (c+t): TF-IDF với đầu vào bình luận kèm tiêu đề.}
+\label{fig:stack}
+\end{figure}
+
+Bốn biến thể được thử nghiệm: \code{stack\_A}; \code{stack\_A+B} (bổ sung xác suất Subtask B vào mô hình tầng hai của A); \code{stack\_B}; và \code{stack\_B+A} (bổ sung xác suất Subtask A vào mô hình tầng hai của B, hiện thực hoá giả thuyết thông tin của A hỗ trợ B). Căn cứ cho giả thuyết sau cùng như sau: trong OOF của hệ thống B ở vòng lựa chọn ban đầu, 220 mẫu \code{yes\_implicit} bị dự đoán thành \code{no}, và 52,3\% trong số đó có nhãn A là \code{yes}, trong khi tỷ lệ này ở các mẫu thực sự thuộc lớp \code{no} chỉ là 18,5\%.
+
+% ---------------------------------------------------------------------
+\section{Suy luận trên tập kiểm tra}\label{sec:testtime}
+
+Khi có tập kiểm tra, mỗi thành phần được huấn luyện lại theo $k$ fold trên toàn bộ dữ liệu huấn luyện, thu được tập OOF mới cùng $k$ mô hình theo fold. Với Subtask A, mô hình tầng hai được ước lượng lại trên OOF mới; với Subtask B, vectơ độ lệch được ước lượng lại. Tổng cộng có 11 mô hình cần huấn luyện (9 mô hình Transformer và 2 mô hình TF-IDF; DeBERTa-v3 cho A và cho B là hai mô hình riêng biệt).
+
+Thay vì huấn luyện thêm một mô hình trên toàn bộ dữ liệu, nhóm sử dụng trực tiếp các mô hình theo fold để dự đoán trên tập kiểm tra. Lý do là mô hình tầng hai và vectơ độ lệch được học trên xác suất do các mô hình theo fold sinh ra, nên việc áp dụng chúng lên xác suất cùng nguồn gốc đảm bảo tính nhất quán. Cụ thể, trong phiên bản cuối, tham số quyết định được \textbf{áp dụng lên xác suất của từng mô hình theo fold trước, sau đó mới lấy trung bình} (Hình~\ref{fig:perfold}); cơ sở của lựa chọn này được trình bày ở mục~\ref{sec:dientap}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=2.5mm,
+  f/.style={hopxam,minimum width=1.9cm,font=\footnotesize},
+  s/.style={hop,minimum width=1.6cm,font=\footnotesize}]
+% cách (a)
+\node[font=\small\bfseries,anchor=west] at (-0.3,1.2) {(a) Lấy trung bình trước, áp tham số sau};
+\node[f] (a1) at (0.8,0.4) {fold 1: $p^{(1)}$};
+\node[f,below=of a1] (a2) {fold 2: $p^{(2)}$};
+\node[font=\footnotesize,below=0.2mm of a2] (ad) {$\vdots$};
+\node[hopcam,font=\footnotesize,right=8mm of a2] (am) {$\bar p=\frac1k\sum_j p^{(j)}$};
+\node[s,right=6mm of am] (as) {áp tham số quyết định};
+\node[font=\footnotesize,right=4mm of as] (ao) {nhãn};
+\draw[mui] (a1.east)--(am); \draw[mui] (a2.east)--(am); \draw[mui] (am)--(as); \draw[mui] (as)--(ao);
+% cách (b)
+\node[font=\small\bfseries,anchor=west] at (-0.3,-2.1) {(b) Áp tham số theo từng fold rồi lấy trung bình (hệ thống nộp)};
+\node[f] (b1) at (0.8,-2.9) {fold 1: $p^{(1)}$};
+\node[f,below=of b1] (b2) {fold 2: $p^{(2)}$};
+\node[font=\footnotesize,below=0.2mm of b2] (bd) {$\vdots$};
+\node[s,right=6mm of b1] (bs1) {áp $\rightarrow \tilde p^{(1)}$};
+\node[s,right=6mm of b2] (bs2) {áp $\rightarrow \tilde p^{(2)}$};
+\node[hopcam,font=\footnotesize,right=6mm of $(bs1.east)!0.5!(bs2.east)$] (bm) {$\frac1k\sum_j \tilde p^{(j)}$};
+\node[font=\footnotesize,right=4mm of bm] (bo) {nhãn};
+\draw[mui] (b1)--(bs1); \draw[mui] (b2)--(bs2); \draw[mui] (bs1.east)--(bm); \draw[mui] (bs2.east)--(bm); \draw[mui] (bm)--(bo);
+\end{tikzpicture}
+\caption{Hai cách áp dụng tham số quyết định (mô hình tầng hai hoặc vectơ độ lệch) trên tập kiểm tra. Các tham số này được học trên OOF, nơi mỗi dòng do \emph{một} mô hình theo fold sinh ra; vì vậy cách (b) bảo toàn đúng phân phối đầu vào mà chúng đã được học.}
+\label{fig:perfold}
+\end{figure}
+
+Đầu ra cuối cùng gồm hai tệp nộp cho Subtask A và Subtask B theo định dạng của ban tổ chức: mỗi dòng chứa ID và nhãn, phân cách bởi ký tự tab, không có dòng tiêu đề (Phụ lục~\ref{app:dinhdang}).
+
+% ---------------------------------------------------------------------
+\section{Ví dụ minh hoạ: quá trình hệ thống xử lý một bình luận}\label{sec:e2e}
+
+Mục này minh hoạ hoạt động của hệ thống bằng cách theo dõi \textbf{một bình luận thực tế} qua từng mô hình. Mọi xác suất trình bày dưới đây là \textbf{xác suất OOF thực} của các mô hình thành phần và của hệ thống cuối; mỗi xác suất do một mô hình \emph{không} thấy bình luận này trong quá trình huấn luyện sinh ra (mẫu thuộc fold 3).
+
+\begin{tcolorbox}[colback=gray!4,colframe=xam!60,boxrule=0.5pt,arc=2pt,left=7pt,right=7pt]
+\small
+\textbf{ID:} \code{training\_EN\_2987} \hfill \textbf{Nhãn vàng:} A = \nhanEx{yes}, B = \nhanIm{yes\_implicit}, đối tượng \code{individual\_t}\\
+\textbf{Tiêu đề:} \emph{Argentina's transgender soccer star}\\
+\textbf{Mô tả:} \emph{Meet Mara Gomez, Argentina's first transgender professional soccer player \#MyPRIDE \#PrideMonth} [\ldots]\\
+\textbf{Bình luận:} \emph{``Yeah.. super fair to all those REAL women.''}\\[2pt]
+\textbf{Diễn giải (phân tích thủ công):} ``super fair'' mang hàm ý mỉa mai; cụm viết hoa ``REAL women'' ngầm tách phụ nữ ``thật'' khỏi cầu thủ chuyển giới, vừa phủ nhận bản dạng giới vừa dựa trên khuôn mẫu về lợi thế thể chất (A = yes). Bình luận không chứa từ ngữ miệt thị nên thuộc lớp \code{yes\_implicit}.
+\end{tcolorbox}
+
+\subsection{Bước 0: biểu diễn đầu vào của từng họ mô hình}
+
+\paragraph{TF-IDF.} Sau khi chuyển về chữ thường, bộ phân tích n-gram từ sinh ra 15 đặc trưng: 8 unigram (\code{yeah}, \code{super}, \code{fair}, \code{to}, \code{all}, \code{those}, \code{real}, \code{women}) và 7 bigram (\code{yeah super}, \code{super fair}, \code{fair to}, \code{to all}, \code{all those}, \code{those real}, \code{real women}). Nhánh ký tự sinh 158 n-gram ký tự độ dài 2–5 (trước khi lọc theo từ điển huấn luyện), ví dụ \code{ye}, \code{ea}, \code{h.}, \code{..}. Bước chuyển chữ thường làm \emph{mất} tín hiệu viết hoa của ``REAL''; hồi quy logistic chỉ cộng tuyến tính đóng góp của các đặc trưng có trong từ điển rồi áp dụng softmax.
+
+\paragraph{RoBERTa và Twitter-RoBERTa-hate.} Tokenizer BPE mức byte của \code{roberta-base} sinh ra 12 token:\\
+\code{<s>} \code{Yeah} \code{..} \code{Ġsuper} \code{Ġfair} \code{Ġto} \code{Ġall} \code{Ġthose} \code{ĠREAL} \code{Ġwomen} \code{.} \code{</s>}\\
+(ký hiệu \code{Ġ} đánh dấu khoảng trắng đứng trước). ``REAL'' được giữ nguyên dạng chữ hoa thành một token riêng, khác với token ``real''.
+
+\paragraph{DeBERTa-v3.} Tokenizer SentencePiece (sau chuẩn hoá NFKC) sinh ra 13 token, trong đó ``..'' được tách thành hai dấu chấm:\\
+\code{[CLS]} \dtok{Yeah} \code{.} \code{.} \dtok{super} \dtok{fair} \dtok{to} \dtok{all} \dtok{those} \dtok{REAL} \dtok{women} \code{.} \code{[SEP]}.
+
+Chuỗi token đi qua 12 lớp self-attention; vectơ của token đầu được đưa qua đầu phân loại và hàm softmax để thu được phân phối xác suất ở Bước~1. Các token và n-gram nêu trên được trích xuất bằng chính tokenizer của từng mô hình, không qua huấn luyện.
+
+\subsection{Bước 1: các mô hình thành phần}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Xác suất OOF của từng mô hình cho mẫu \code{training\_EN\_2987}. Chữ đậm: dự đoán đúng nhãn vàng. Dấu ``—'': mô hình không thuộc nhóm thành phần của hệ thống B (các biến thể ngữ cảnh và TF-IDF với đầu vào bình luận kèm tiêu đề chỉ tham gia hệ thống A).}
+\label{tab:e2e}
+\begin{tabular}{@{}lc|cccc@{}}
+\toprule
+ & \textbf{A} & \multicolumn{4}{c}{\textbf{B}} \\
+Mô hình & $P(\code{yes})$ & $P(\code{no})$ & $P(\code{impl.})$ & $P(\code{expl.})$ & Dự đoán B \\
+\midrule
+TF-IDF + LR (bình luận) & \textbf{0,646} & 0,240 & 0,370 & 0,390 & explicit \\
+TF-IDF + LR (bình luận + tiêu đề) & \textbf{0,600} & — & — & — & — \\
+RoBERTa C0 (bình luận) & 0,365 & 0,919 & 0,070 & 0,011 & no \\
+RoBERTa C1 (bình luận, tiêu đề) & \textbf{0,941} & — & — & — & — \\
+RoBERTa C2 (bình luận, tiêu đề + mô tả) & \textbf{0,986} & — & — & — & — \\
+RoBERTa C3 (ghép thẳng) & \textbf{0,883} & — & — & — & — \\
+Twitter-RoBERTa-hate & 0,020 & 0,597 & 0,392 & 0,012 & no \\
+Multi-task (MT) & 0,440 & 0,476 & 0,478 & 0,046 & \textbf{implicit} \\
+Multi-task + cw (MT-cw) & 0,489 & 0,381 & 0,579 & 0,039 & \textbf{implicit} \\
+DeBERTa-v3 & \textbf{0,987} & 0,297 & 0,681 & 0,022 & \textbf{implicit} \\
+\midrule
+\textbf{Hệ thống A} (stacking 10 mô hình) & \textbf{0,776} & & & & \\
+\textbf{Hệ thống B} (TB 3 mô hình + độ lệch) & & 0,351 & 0,584 & 0,066 & \textbf{implicit} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_e2e_example.png}
+\caption{Trực quan hoá Bảng~\ref{tab:e2e}. Trái: $P(\code{yes})$ của 10 thành phần Subtask A và của stacking (đường đỏ: ngưỡng 0,5). Phải: phân phối ba lớp của Subtask B; dấu * đánh dấu ba thành phần của hệ thống B.}
+\label{fig:e2e}
+\end{figure}
+
+Bảng~\ref{tab:e2e} và Hình~\ref{fig:e2e} cho thấy các mô hình bất đồng rõ rệt đối với mẫu này:
+\begin{itemize}
+  \item \textbf{TF-IDF} nhận ra sắc thái tiêu cực nhưng phân vân giữa implicit (0,370) và explicit (0,390), cuối cùng dự đoán sai thành explicit. Điều này phù hợp với nhận định rằng mô hình dựa trên từ vựng gặp khó khăn với lối nói mỉa mai.
+  \item \textbf{RoBERTa C0} và \textbf{Twitter-RoBERTa-hate} hiểu ``super fair'' theo nghĩa đen và dự đoán \code{no} với độ tự tin cao (lần lượt 0,919 và 0,597). Twitter-RoBERTa-hate gần như chắc chắn rằng bình luận không chứa khuôn mẫu ($P(\code{yes})$ = 0,020).
+  \item Ngược lại, ba biến thể RoBERTa \textbf{có ngữ cảnh} (C1–C3) đều dự đoán có khuôn mẫu với độ tự tin cao (0,883–0,986), nhiều khả năng nhờ tiêu đề ``transgender soccer star'' làm rõ đối tượng mà cụm ``REAL women'' nhắm tới.
+  \item \textbf{DeBERTa-v3} là mô hình duy nhất dự đoán đúng ở cả Subtask A (0,987) lẫn Subtask B (implicit, 0,681) khi chỉ dựa vào bình luận.
+\end{itemize}
+
+\subsection{Bước 2: tầng quyết định cho Subtask A (stacking)}
+
+Sáu trên mười thành phần cho $P(\code{yes}) > 0{,}5$; trung bình đều của 10 xác suất là 0,636. Mô hình tầng hai (được ước lượng trên 4 fold còn lại) chuyển 10 xác suất thành logit $z_m$ rồi kết hợp tuyến tính, cho kết quả $P(\code{yes}) = 0{,}776 > 0{,}5$, tức nhãn \nhanEx{yes}, là dự đoán \textbf{đúng}. Stacking cho xác suất cao hơn trung bình đều. Một cách lý giải là mô hình tầng hai làm việc trên thang logit, nên các thành phần có độ tự tin rất cao (DeBERTa-v3 và các biến thể có ngữ cảnh, với logit lớn) có ảnh hưởng mạnh hơn các thành phần lưỡng lự quanh ngưỡng 0,5.
+
+\subsection{Bước 3: tầng quyết định cho Subtask B (trung bình kèm hiệu chỉnh độ lệch)}
+\begin{enumerate}
+  \item \textbf{Lấy trung bình} xác suất của ba thành phần DeBERTa-v3, MT và MT-cw:
+  \[
+  \begin{aligned}
+  \bar{\mathbf p} &= \tfrac13\bigl[(0{,}297; 0{,}681; 0{,}022) + (0{,}476; 0{,}478; 0{,}046) + (0{,}381; 0{,}579; 0{,}039)\bigr]\\
+  &\approx (0{,}385;\ 0{,}579;\ 0{,}036).
+  \end{aligned}
+  \]
+  \item \textbf{Cộng độ lệch} vào log-xác suất. Do mẫu thuộc fold 3, vectơ độ lệch được dùng ở đây là vectơ ước lượng trên các fold 0, 1, 2 và 4: $\mathbf b = (0;\ 0{,}1;\ 0{,}7)$ (vectơ độ lệch của hệ thống cuối, ước lượng trên toàn bộ OOF, là $(0;\ 0{,}2;\ 0{,}5)$). Sau khi chuẩn hoá lại:
+  \[
+  \tilde{\mathbf p} \propto \bigl(0{,}385\,e^{0};\ 0{,}579\,e^{0{,}1};\ 0{,}036\,e^{0{,}7}\bigr) \;\Rightarrow\; \tilde{\mathbf p} \approx (0{,}351;\ 0{,}584;\ 0{,}066).
+  \]
+  \item \textbf{Lấy argmax}, thu được nhãn \nhanIm{yes\_implicit}, là dự đoán \textbf{đúng}. Hiệu chỉnh độ lệch làm tăng nhẹ xác suất của lớp explicit (từ 0,036 lên 0,066) nhưng không đủ để đổi nhãn; tác dụng chính của hiệu chỉnh này thể hiện trên toàn tập dữ liệu, ở chỗ bù cho xu hướng dự đoán thiếu hai lớp thù ghét của các mô hình.
+\end{enumerate}
+Phép tính ở Bước~3 tái tạo đúng xác suất OOF của hệ thống B cuối đến 4 chữ số thập phân.
+
+\subsection{Một trường hợp hệ thống dự đoán sai}
+
+Để có cái nhìn cân bằng, xét mẫu \code{training\_EN\_0263} (A = yes, B = \code{yes\_implicit}): một đoạn văn dài trích lời một chính trị gia về việc tín đồ Kitô giáo sẽ phản đối hôn nhân đồng giới, mở đầu bằng ``I agree with\ldots''. Lập trường của người viết chỉ thể hiện qua vài từ đầu tiên. Mọi thành phần đều cho $P(\code{yes}) < 0{,}51$ (cao nhất là TF-IDF với đầu vào bình luận kèm tiêu đề, 0,504); stacking cho 0,233, dẫn đến nhãn \code{no}. Ở Subtask B, cả ba thành phần đều nghiêng mạnh về \code{no} (0,79–0,92) và hệ thống cho $P(\code{no}) = 0{,}848$. Khi \emph{mọi} thành phần cùng sai theo một hướng, không phương pháp kết hợp nào có thể khắc phục được; đây là một giới hạn cơ bản của ensemble và sẽ được phân tích thêm ở Chương~\ref{chap:loi}.
+
+\section{Tiểu kết chương}
+
+Hệ thống gồm các mô hình thành phần (TF-IDF, RoBERTa với bốn kiểu đầu vào, Twitter-RoBERTa-hate, hai biến thể học đa nhiệm và DeBERTa-v3 sau khi khắc phục lỗi nạp trọng số fp16) sinh xác suất OOF, cùng một tầng quyết định: stacking bằng hồi quy logistic cho Subtask A và trung bình ba mô hình kèm hiệu chỉnh độ lệch cho Subtask B. Ví dụ \code{training\_EN\_2987} cho thấy các mô hình bất đồng mạnh trước một bình luận mỉa mai, trong khi tầng quyết định vẫn đưa ra nhãn đúng ở cả hai subtask; ví dụ \code{training\_EN\_0263} minh hoạ giới hạn của hệ thống khi mọi thành phần cùng dự đoán sai. Chương tiếp theo trình bày thiết lập thực nghiệm và độ đo được sử dụng để lựa chọn hệ thống một cách khách quan.

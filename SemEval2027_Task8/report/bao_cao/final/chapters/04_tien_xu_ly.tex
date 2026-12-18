@@ -1,0 +1,96 @@
+% =====================================================================
+\chapter{Tiền xử lý dữ liệu}\label{chap:tienxuly}
+% =====================================================================
+
+Chương này trình bày nguyên tắc tiền xử lý văn bản của nhóm, các biến đổi áp dụng cho từng họ mô hình, cách xây dựng đầu vào khi bổ sung ngữ cảnh video cùng ảnh hưởng của giới hạn độ dài, và quy trình kiểm tra tính hợp lệ của các dự đoán trước khi chúng được sử dụng ở tầng quyết định.
+
+\section{Nguyên tắc tiền xử lý tối thiểu}
+
+Phân tích ở Chương~\ref{chap:ngulieu} cho thấy tín hiệu thù ghét ngầm thường nằm ở \emph{cách viết}: viết hoa để nhấn mạnh (``REAL women''), dấu ngoặc kép mang hàm ý mỉa mai (``ugly \textquotedbl{}woman!\textquotedbl{}''), emoji cười đi kèm tin một người bị sát hại, dấu chấm lửng hoặc lỗi chính tả cố ý. Do đó, nhóm \textbf{không} chuyển văn bản về chữ thường, \textbf{không} loại bỏ emoji hay dấu câu và \textbf{không} sửa chính tả trước khi đưa dữ liệu vào các mô hình Transformer. Bộ tách từ (tokenizer) BPE hoặc SentencePiece của các mô hình này vốn xử lý được chữ hoa, emoji và từ hiếm. Các token ẩn danh do ban tổ chức chèn vào (\code{[CHANNEL]}, \code{[URL]}) được giữ nguyên. Bảng~\ref{tab:tienxuly} tóm tắt các bước tiền xử lý áp dụng cho từng họ mô hình.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các bước tiền xử lý áp dụng cho từng họ mô hình.}
+\label{tab:tienxuly}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\toprule
+Họ mô hình & Tiền xử lý \\
+\midrule
+Chung cho mọi mô hình & Đọc dữ liệu TSV ở dạng chuỗi (không để thư viện tự chuyển kiểu, không coi chuỗi rỗng là giá trị thiếu); gắn mã video và chỉ số fold cho từng mẫu; kiểm tra đủ 2.989 dòng và mỗi video chỉ thuộc một fold; mã hoá nhãn theo thứ tự cố định (A: \code{no}, \code{yes}; B: \code{no}, \code{yes\_implicit}, \code{yes\_explicit}). \\
+TF-IDF + hồi quy logistic & Cấu hình mặc định của scikit-learn (chuyển chữ thường, tách từ bằng biểu thức chính quy); đặc trưng n-gram từ (1–2) và n-gram ký tự (2–5), trong đó n-gram ký tự nắm bắt được cả lỗi chính tả và từ viết biến thể. \\
+RoBERTa, Twitter-RoBERTa-hate & Văn bản gốc được đưa trực tiếp vào tokenizer BPE của mô hình; cắt cụt theo độ dài tối đa (max\_length). \\
+DeBERTa-v3 & Bổ sung bước \textbf{chuẩn hoá Unicode NFKC} trước khi tách từ (mục~\ref{sec:nfkc}). \\
+Qwen2.5-7B-Instruct & Ghép tiêu đề, mô tả và bình luận vào prompt; yêu cầu đầu ra ở định dạng JSON chứa nhãn. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Chuẩn hoá Unicode NFKC cho DeBERTa-v3}\label{sec:nfkc}
+
+Bình luận trên mạng xã hội chứa nhiều ký tự Unicode không thông dụng như chữ toàn chiều rộng (full-width), chữ in đậm hoặc in nghiêng thuộc khối ký hiệu toán học và các ký tự trang trí. Tokenizer dạng fast của DeBERTa-v3 (trong thư viện Transformers phiên bản 5.x) thiếu bước chuẩn hoá mà tokenizer gốc có, dẫn đến token \code{[UNK]} xuất hiện ở \textbf{146/2.989} bình luận. Chuẩn hoá NFKC quy các ký tự tương thích về dạng chuẩn; chẳng hạn, chữ cái in đậm kiểu toán học U+1D41F và chữ toàn chiều rộng U+FF46 đều được quy về chữ ``f'' thường. Sau khi áp dụng NFKC, số bình luận chứa \code{[UNK]} giảm còn \textbf{103}. RoBERTa sử dụng BPE ở mức byte nên không gặp vấn đề này.
+
+\section{Xây dựng đầu vào và cắt cụt}\label{sec:catcut}
+
+Để đánh giá vai trò của ngữ cảnh video, nhóm xây dựng bốn kiểu đầu vào cho RoBERTa (Hình~\ref{fig:inputs}). Với kiểu cặp câu, tokenizer tự động chèn token phân cách \code{</s></s>} giữa hai đoạn và chỉ cắt đoạn dài hơn khi tổng độ dài vượt giới hạn.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  seg/.style={draw,minimum height=0.55cm,font=\scriptsize,inner sep=2pt},
+  lab/.style={font=\small\bfseries,anchor=east}]
+\node[lab] at (-0.2,0) {C0};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] at (0,0) {bình luận};
+\node[font=\scriptsize,anchor=west] at (11.2,0) {max\_length 128};
+\node[lab] at (-0.2,-0.9) {C1};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c1a) at (0,-0.9) {bình luận};
+\node[seg,fill=gray!20,minimum width=0.9cm,anchor=west] (c1s) at (c1a.east) {\code{</s></s>}};
+\node[seg,fill=camnhat,minimum width=2.2cm,anchor=west] at (c1s.east) {tiêu đề};
+\node[font=\scriptsize,anchor=west] at (11.2,-0.9) {max\_length 128};
+\node[lab] at (-0.2,-1.8) {C2};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c2a) at (0,-1.8) {bình luận};
+\node[seg,fill=gray!20,minimum width=0.9cm,anchor=west] (c2s) at (c2a.east) {\code{</s></s>}};
+\node[seg,fill=camnhat,minimum width=5.4cm,anchor=west] at (c2s.east) {tiêu đề \;|\; mô tả};
+\node[font=\scriptsize,anchor=west] at (11.2,-1.8) {max\_length 256};
+\node[lab] at (-0.2,-2.7) {C3};
+\node[seg,fill=camnhat,minimum width=1.6cm,anchor=west] (c3t) at (0,-2.7) {tiêu đề.};
+\node[seg,fill=camnhat,minimum width=4.6cm,anchor=west] (c3d) at (c3t.east) {mô tả.};
+\node[seg,fill=xanhnhat,minimum width=4cm,anchor=west] (c3c) at (c3d.east) {bình luận};
+\node[font=\scriptsize,anchor=west] at (11.2,-2.7) {max\_length 256};
+\draw[nhanex,thick,dashed] (8.6,-3.1) -- (8.6,-2.3);
+\node[font=\scriptsize,text=nhanex,anchor=north] at (8.6,-3.1) {điểm cắt $\Rightarrow$ mất phần cuối bình luận};
+\end{tikzpicture}
+\caption{Bốn kiểu đầu vào cho RoBERTa. Ở C3, bình luận đứng cuối chuỗi nên bị cắt trước tiên khi chuỗi vượt quá độ dài tối đa.}
+\label{fig:inputs}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Tỷ lệ bình luận bị cắt cụt theo kiểu đầu vào, đo bằng tokenizer \code{roberta-base} trên đúng đầu vào mà mô hình nhận trong thí nghiệm ngữ cảnh.}
+\label{tab:catcut}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Mã & Đầu vào & max\_length & Bình luận bị cắt \\
+\midrule
+C0 & chỉ bình luận & 128 & 4,5\% \\
+C1 & cặp (bình luận, tiêu đề) & 128 & 5,9\% \\
+C2 & cặp (bình luận, tiêu đề + mô tả) & 256 & 2,7\% \\
+C3 & ghép thẳng ``tiêu đề. mô tả. bình luận'' & 256 & 13,6\% (mất hẳn 8,2\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:catcut} cho thấy cách ghép thẳng (C3) bất lợi rõ rệt: 13,6\% bình luận bị cắt và 8,2\% bị \emph{mất hoàn toàn}, nghĩa là với các mẫu này mô hình chỉ nhận được tiêu đề và mô tả. Tính trên toàn bộ token bình luận, C3 chỉ giữ lại 82,3\%, so với 90,6\% ở C0. Kiểu cặp câu với độ dài tối đa 256 (C2) có tỷ lệ cắt bình luận thấp nhất. Kết quả này được sử dụng để giải thích thí nghiệm khảo sát ngữ cảnh ở mục~\ref{sec:ngucanh}.
+
+\section{Kiểm tra tính hợp lệ của dự đoán}\label{sec:kiemtraoof}
+
+Bên cạnh tiền xử lý đầu vào, nhóm kiểm soát chất lượng ở cả phía đầu ra. Mọi tập dự đoán ngoài fold (out-of-fold, OOF) đều phải vượt qua một bộ kiểm tra trước khi được dùng để lựa chọn hệ thống:
+\begin{itemize}
+  \item đầy đủ ID, khớp với nhãn vàng, chỉ số fold và mã video; không thiếu, không trùng lặp;
+  \item xác suất là số hữu hạn, nằm trong đoạn $[0,1]$, tổng mỗi hàng xấp xỉ 1; nhãn dự đoán trùng với lớp có xác suất lớn nhất (argmax);
+  \item các thành phần của cùng một ensemble có cùng thứ tự ID.
+\end{itemize}
+Bộ kiểm tra này đã phát hiện và loại bỏ hai tập OOF chứa giá trị NaN của DeBERTa-v3 trong lần huấn luyện đầu tiên (mục~\ref{sec:deberta}), nhờ đó ngăn một mô hình bị lỗi âm thầm đi vào ensemble.
+
+\section{Tiểu kết chương}
+
+Tiền xử lý được giữ ở mức tối thiểu nhằm bảo toàn các tín hiệu mỉa mai như chữ hoa, dấu ngoặc kép và emoji. Biến đổi duy nhất trên văn bản là chuẩn hoá NFKC cho DeBERTa-v3, giúp giảm số bình luận chứa \code{[UNK]} từ 146 xuống 103. Bốn kiểu đầu vào C0–C3 được xây dựng để khảo sát vai trò của ngữ cảnh video; trong đó cách ghép thẳng làm mất hoàn toàn 8,2\% bình luận do cắt cụt. Toàn bộ dự đoán OOF đều được kiểm tra tính hợp lệ trước khi sử dụng.
