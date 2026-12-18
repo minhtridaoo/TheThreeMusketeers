@@ -1,0 +1,198 @@
+% =====================================================================
+%                              PHỤ LỤC
+% =====================================================================
+
+\chapter{Tái lập kết quả}\label{app:taolap}
+
+Phụ lục này cung cấp các thông tin cần thiết để tái lập kết quả của báo cáo: môi trường thực nghiệm, cấu trúc mã nguồn và các lệnh chính, bộ kiểm thử, cùng bảng ánh xạ từ mỗi bảng, hình trong báo cáo đến tệp dữ liệu nguồn tương ứng. Mọi đường dẫn trong phụ lục được tính từ thư mục gốc của dự án \tep{SemEval2027_Task8/}.
+
+\section{Môi trường}
+Bảng~\ref{tab:moitruong} liệt kê môi trường phần cứng và phiên bản thư viện của từng nhóm thí nghiệm.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Môi trường chạy các thí nghiệm.}
+\label{tab:moitruong}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
+\toprule
+Nơi chạy & Cấu hình \\
+\midrule
+Kaggle (huấn luyện, kiểm chứng lưu/nạp, DeBERTa-v3, diễn tập thứ nhất) & Tesla T4; Python 3.13.15; PyTorch 2.11.0+cu128; Transformers 5.16.1; scikit-learn 1.6.1; CUDA 12.8 \\
+Kaggle (diễn tập thứ hai) & Tesla T4; Python 3.13.16; PyTorch 2.11.0+cu130; Transformers 5.20.2 \\
+Máy cá nhân (CPU: chọn hệ thống, stacking, kiểm thử; GPU: chẩn đoán DeBERTa-v3) & Python 3.14.4; PyTorch 2.11 (cu128); Transformers 5.14.1; GPU RTX A2000 \\
+Qwen2.5 & Ollama 0.40.3; \code{qwen2.5:7b-instruct-q4\_K\_M}; \code{num\_ctx} 4096; Python 3.13.15 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các bước tính toán nặng (huấn luyện, diễn tập) được chạy trên GPU Tesla T4 của Kaggle; phần chọn hệ thống chỉ cần CPU. Môi trường thư viện mặc định của Kaggle được giữ nguyên, không cài thêm hoặc hạ cấp thư viện trong notebook.
+
+\section{Cấu trúc mã nguồn và lệnh chính}
+Các thành phần chính của mã nguồn và lệnh thực thi gồm:
+\begin{itemize}
+  \item \tep{data/splits/folds_en.csv}: phép chia 5 fold chuẩn (2.989 mẫu, 243 video).
+  \item \tep{src/sqe/}: thư viện của đồ án, gồm các mô-đun đọc dữ liệu và dựng đầu vào (\code{data.py}), baseline cổ điển (\code{classical.py}), huấn luyện transformer (\code{train.py}), LLM (\code{llm.py}), hiệu chỉnh độ lệch và ensemble (\code{decision.py}), stacking (\code{stacking.py}), kiểm tra OOF (\code{validation.py}), suy luận test (\code{testtime.py}) và ghi tệp nộp (\code{submission.py}).
+  \item \tep{notebooks/}: các notebook thí nghiệm (baseline, ngữ cảnh, đa nhiệm, Qwen2.5, phân tích lỗi, DeBERTa-v3, stacking).
+  \item Chọn hệ thống (chạy trên CPU, không huấn luyện): \tep{python -X utf8 scripts/run_p3_selection.py}.
+  \item Suy luận test: \code{python scripts/predict\_test.py -{}-test <tsv>}; diễn tập có chấm điểm: thêm tuỳ chọn \code{-{}-pseudo-test-fold K}; chạy thử: \code{-{}-smoke}.
+  \item Cấu hình hệ thống đã đóng băng (kèm mã băm mã nguồn, thứ tự nhãn, cấu hình thành phần, quy tắc và kết quả đóng băng): \tep{outputs/submissions/recipe.json}.
+  \item Kiểm tra toàn bộ kết quả trung gian: \code{python scripts/audit\_artifacts.py}.
+  \item Sinh các biểu đồ trong báo cáo: \tep{python report/bao_cao/final/scripts/make_figures.py} (chỉ đọc dữ liệu trong \tep{outputs/}).
+\end{itemize}
+
+\section{Kiểm thử}
+Bộ kiểm thử trong \tep{tests/} gồm \textbf{46 ca kiểm thử, tất cả đều đạt} sau khi áp dụng cách áp tham số theo từng mô hình fold. Các nhóm kiểm thử bao gồm: kiểm tra tính hợp lệ của OOF, ensemble từ chối dự đoán NaN, chọn hệ thống không rò rỉ fold đang được chấm, lưu/nạp checkpoint và quy trình suy luận test.
+
+\section{Nguồn số liệu của các bảng và hình}\label{app:nguon}
+Bảng~\ref{tab:nguonsolieu} ánh xạ từng bảng, hình có số liệu trong báo cáo đến tệp nguồn mà số liệu được đọc ra. Các hình biểu đồ có tên bắt đầu bằng \code{fig\_} được sinh tự động bằng \tep{report/bao_cao/final/scripts/make_figures.py} từ chính các tệp này.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.9cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+\caption{Nguồn số liệu của các bảng và hình.}\label{tab:nguonsolieu}\\
+\toprule
+Bảng/Hình & Tệp nguồn & Ghi chú \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\footnotesize\textit{(tiếp theo Bảng~\ref{tab:nguonsolieu})}}\\
+\toprule
+Bảng/Hình & Tệp nguồn & Ghi chú \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:ngulieu}. Ngữ liệu}}\\
+Bảng~\ref{tab:quymo} & \tep{outputs/eda/eda_summary.json} & Kết hợp guideline, mục 2.1 \citep{sqe2026}. \\
+Bảng~\ref{tab:phanphoi} & \tep{outputs/eda/eda_summary.json}; \tep{data/splits/folds_en.csv} & Tỷ lệ từ tệp thứ nhất; số mẫu đếm từ tệp thứ hai. \\
+Bảng~\ref{tab:65AxB} & \tep{report/phan_tich_65_mau/thong_ke_65.csv} & \\
+Bảng~\ref{tab:65hientuong} & Tài liệu đính kèm (Phụ lục~\ref{app:65mau}) & Bảng hiện tượng của tài liệu. \\
+Bảng~\ref{tab:65vidu} & \tep{report/phan_tich_65_mau/samples_65.csv} & Bảng chi tiết đầy đủ trong tài liệu đính kèm. \\
+Bảng~\ref{tab:folds} & \tep{data/splits/folds_en.csv}; \tep{outputs/eda/eda_summary.json} & Số mẫu đếm từ tệp thứ nhất; seed và độ lệch từ tệp thứ hai. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:tienxuly}. Tiền xử lý dữ liệu}}\\
+Bảng~\ref{tab:catcut} & Tính trực tiếp từ dữ liệu bằng tokenizer \code{roberta-base} & Đo trên đúng đầu vào mô hình nhận; khớp với thí nghiệm ngữ cảnh. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:phuongphap}. Phương pháp}}\\
+Bảng~\ref{tab:hyper} & \tep{outputs/submissions/recipe.json} & Khối \code{component\_configs}. \\
+Mục~\ref{sec:e2e} (token, n-gram) & \tep{report/bao_cao/final/scripts/example_e2e.py}; \tep{report/bao_cao/final/scripts/example_2987.json} & Tokenizer chạy ngoại tuyến, không huấn luyện. \\
+Bảng~\ref{tab:e2e}, Hình~\ref{fig:e2e} & \tep{outputs/oof/*_A.csv}, \tep{outputs/oof/*_B.csv}; \tep{outputs/selection/selected_A.csv}, \tep{outputs/selection/selected_B.csv} & Xác suất OOF của thành phần và của hệ thống cuối. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:thietlap}. Thiết lập thực nghiệm và độ đo}}\\
+Bảng~\ref{tab:leak} & \tep{outputs/eda/eda_summary.json} & Khoá \code{video\_prior\_loo\_en}, \code{leakage\_check\_tfidf\_lr}. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:ketqua}. Kết quả thực nghiệm}}\\
+Bảng~\ref{tab:single}, Hình~\ref{fig:macro-models}, \ref{fig:perclassB} & \tep{outputs/results/validated_results.csv} & \\
+Bảng~\ref{tab:ngucanh}, Hình~\ref{fig:ctx} & \tep{outputs/results/validated_results.csv} & Δ tính từ cùng tệp. \\
+Bảng~\ref{tab:mt} & \tep{outputs/results/validated_results.csv} & Các dòng của thí nghiệm đa nhiệm. \\
+Bảng~\ref{tab:qwen}, Hình~\ref{fig:qwen} & \tep{outputs/results/llm_comparison_fold0.csv} & \\
+Bảng~\ref{tab:ensemble} & \tep{outputs/results/p3_strategies.csv}; \tep{outputs/results/p3_folds.csv} & Điểm từng fold ở tệp thứ hai. \\
+Bảng~\ref{tab:stacking}, Hình~\ref{fig:folds} & \tep{outputs/p8_stacking/p8_results.csv}; \tep{outputs/p8_stacking/p8_folds.csv} & Điểm từng fold ở tệp thứ hai. \\
+Hình~\ref{fig:ladder} & \tep{outputs/results/p3_strategies.csv}; \tep{outputs/p8_stacking/p8_results.csv} & \\
+Bảng~\ref{tab:recipe} & \tep{outputs/submissions/recipe.json}; \tep{outputs/results/validated_results.csv} & \\
+Bảng~\ref{tab:dientap} & \tep{outputs/p82_rehearsal_v2/report.json} & Diễn tập thứ hai. \\
+Hình~\ref{fig:rehearsal} & \tep{outputs/p82_rehearsal/report.json}; \tep{outputs/p82_rehearsal_v2/report.json} & Diễn tập thứ nhất và thứ hai. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Chương~\ref{chap:loi}. Phân tích lỗi}}\\
+Bảng~\ref{tab:confB} & \tep{outputs/selection/selected_B.csv} & Khớp từng ô với Hình~\ref{fig:cm}. \\
+Bảng~\ref{tab:loi-vidu} & \tep{outputs/error_analysis/sample_30_B.csv} & 30 mẫu phân tích lỗi. \\
+Bảng~\ref{tab:loi-qwen} & \tep{outputs/error_analysis/P2_REVIEW.md} & \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Phụ lục}}\\
+Bảng~\ref{tab:moitruong} & \tep{outputs/p82_rehearsal/kaggle_env.json}; \tep{outputs/p82_rehearsal_v2/kaggle_env.json}; \tep{outputs/llm_cache/environment.json} & \\
+Bảng~\ref{tab:lich} & \url{https://stereoqueereval.github.io/important_dates}; \url{https://semeval.github.io/SemEval2027/} & Truy cập ngày 18/12/2026. \\
+\end{longtable}
+}
+
+% ---------------------------------------------------------------------
+\chapter{Định dạng tệp nộp và lịch SemEval-2027 Task 8}\label{app:dinhdang}
+
+\section{Định dạng tệp nộp}
+Mỗi subtask được nộp bằng một tệp riêng. Mỗi dòng gồm mã định danh \code{StereoQueerEval\_id} và nhãn dự đoán, ngăn cách bằng ký tự tab; tệp không chứa văn bản gốc và phải giữ nguyên mã định danh cùng thứ tự các dòng. Nhãn của Subtask A là \code{yes} hoặc \code{no}; nhãn của Subtask B là \code{yes\_explicit}, \code{yes\_implicit} hoặc \code{no}. Script suy luận ghi ra hai tệp \code{A.tsv} và \code{B.tsv} (không có dòng tiêu đề) với cấu trúc như Bảng~\ref{tab:dinhdang}.
+\begin{table}[!htbp]
+\centering
+\caption{Minh hoạ cấu trúc hai tệp nộp (\code{\textbackslash t} là ký tự tab; mã định danh chỉ mang tính minh hoạ).}
+\label{tab:dinhdang}
+\begin{tabular}{@{}l@{\hspace{2cm}}l@{}}
+\code{A.tsv} & \code{B.tsv} \\
+\midrule
+\code{<id\_1>\textbackslash t yes} & \code{<id\_1>\textbackslash t yes\_implicit} \\
+\code{<id\_2>\textbackslash t no} & \code{<id\_2>\textbackslash t no} \\
+\end{tabular}
+\end{table}
+
+Quy cách nộp bài cụ thể (dòng tiêu đề, tên tệp, cách nén và số lượt nộp tối đa) tuân theo hướng dẫn trên trang Codabench của ban tổ chức.
+
+\section{Lịch của task}
+Bảng~\ref{tab:lich} cho thấy hạn nộp báo cáo học phần nằm trong cửa sổ đánh giá chính thức, vì vậy báo cáo sử dụng điểm phát triển và điểm diễn tập (mục~\ref{sec:test}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các mốc thời gian của SemEval-2027 Task 8 và của học phần (theo trang thông tin của task và của SemEval-2027, truy cập ngày 18/12/2026).}
+\label{tab:lich}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mốc & Ngày & Ghi chú \\
+\midrule
+Phát hành dữ liệu huấn luyện & 18/09/2026 & \\
+Mở Codabench & 27/10/2026 & \\
+Đóng băng hệ thống của nhóm & 04/12/2026 & sau diễn tập thứ hai \\
+\textbf{Phát hành tập test, bắt đầu đánh giá} & \textbf{10/01/2027} & EN/IT/NL/FA; A và B chung cửa sổ \\
+\textbf{Hạn nộp báo cáo học phần} & \textbf{23/01/2027} & nằm trong cửa sổ đánh giá \\
+\textbf{Kết thúc đánh giá} & \textbf{31/01/2027} & có thể kết thúc sớm hơn \\
+Nộp system paper & 02/2027 & chưa có ngày cụ thể \\
+Thông báo bình duyệt / camera-ready & 03/2027 / 04/2027 & \\
+Workshop SemEval & 08/2027 & tổ chức cùng ACL 2027 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\chapter{Tài liệu đính kèm: phân tích thủ công 65 mẫu ngữ liệu}\label{app:65mau}
+
+Tài liệu phân tích thủ công 65 mẫu ngữ liệu được nộp kèm báo cáo này, gồm các tệp sau:
+\begin{itemize}
+  \item \tep{phan_tich_65_mau.pdf}: trình bày nguồn dữ liệu, định nghĩa nhãn, cách chọn mẫu, thống kê theo nhãn, hiện tượng và độ khó, \textbf{bảng chi tiết 65 mẫu} (bình luận, tiêu đề video, nhãn, hiện tượng, độ khó, nhận xét), tổng hợp hiện tượng, hàm ý cho mô hình và lưu ý đạo đức;
+  \item \tep{samples_65.csv}: 65 mẫu ở dạng bảng (từ miệt thị đã được che một phần);
+  \item \tep{thong_ke_65.csv}: thống kê 65 mẫu so với toàn bộ dữ liệu;
+  \item \tep{select_65.py}: script chọn mẫu, đối chiếu nhãn với dữ liệu gốc và sinh bảng.
+\end{itemize}
+Mục~\ref{sec:65mau} của báo cáo tóm tắt phương pháp và các phát hiện chính của tài liệu này.
+
+% ---------------------------------------------------------------------
+\chapter{Bảng phân công công việc}\label{app:phancong}
+Bảng~\ref{tab:phancong} trình bày nhiệm vụ và mức độ đóng góp của từng thành viên; Bảng~\ref{tab:slide} trình bày phân công thuyết trình theo bộ slide.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân công nhiệm vụ và mức độ đóng góp.}
+\label{tab:phancong}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}X>{\centering\arraybackslash}p{2.4cm}@{}}
+\toprule
+Thành viên & Nhiệm vụ & Đóng góp \\
+\midrule
+Đào Xuân Minh Trí\newline (24521826) & \bosung{nhiệm vụ cụ thể} & \bosung{\%} \\
+\midrule
+Hoàng Minh Triết\newline (24521847) & \bosung{nhiệm vụ cụ thể} & \bosung{\%} \\
+\midrule
+Phan Minh Trí\newline (24521843) & \bosung{nhiệm vụ cụ thể} & \bosung{\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân công thuyết trình (25 slide, khoảng 15 phút 45 giây).}
+\label{tab:slide}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}c>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+Người trình bày & Slide & Nội dung & Thời lượng \\
+\midrule
+Đào Xuân Minh Trí & 1--9 & Mở đầu, nội dung trình bày; Phần 1 -- Giới thiệu bài toán (bối cảnh, phát biểu bài toán, thách thức); Phần 2 -- Ngữ liệu (thống kê, phân tích thủ công 65 mẫu) & 5:03 \\
+\midrule
+Hoàng Minh Triết & 10--16 & Kết quả EDA chính; Phần 3 -- Phương pháp (thiết lập đánh giá, tổng quan hệ thống, mô hình thành phần, Qwen2.5, ensemble và stacking) & 5:09 \\
+\midrule
+Phan Minh Trí & 17--24 & Ví dụ một bình luận đi qua hệ thống; Phần 4 -- Thực nghiệm và kết quả (kết quả, ngữ cảnh video, phân tích lỗi, diễn tập); Phần 5 -- Kết luận & 5:23 \\
+\midrule
+Cả nhóm & 25 & Hỏi và đáp & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
