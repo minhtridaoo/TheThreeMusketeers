@@ -1,0 +1,68 @@
+% =====================================================================
+\chapter{Kết luận}\label{chap:ketluan}
+% =====================================================================
+
+\begin{cauhoi}
+Đồ án đã đạt được những mục tiêu nào? Điều gì còn hạn chế, nên làm gì tiếp, và nhóm học được gì từ quá trình thực hiện?
+\end{cauhoi}
+
+\section{Kết quả đạt được}
+Bảng~\ref{tab:muctieu} đối chiếu từng mục tiêu cụ thể với kết quả đạt được.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Đối chiếu mục tiêu cụ thể (mục~\ref{sec:muctieucuthe}) với kết quả.}
+\label{tab:muctieu}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+Mục tiêu & Kết quả \\
+\midrule
+Hiểu dữ liệu & EDA 8 hình; phân tích tay 65 mẫu (tài liệu đính kèm); xác định 6 đặc điểm gây khó. \\
+Đánh giá đáng tin cậy & 5 fold theo video (có bằng chứng rò rỉ khi chia ngẫu nhiên: tới 0,057); bộ kiểm tra OOF; cross-fitting tầng quyết định; quy tắc chấp nhận đặt trước. \\
+So sánh có kiểm soát & TF-IDF, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, đa nhiệm, 4 kiểu ngữ cảnh, Qwen zero/few-shot. DeBERTa-v3 tốt nhất (A 0,7404; B 0,6041). \\
+Kết hợp mô hình & A: stacking 10 mô hình, OOF \textbf{0,7587 $\pm$ 0,0073}; B: trung bình 3 mô hình + bias, OOF \textbf{0,6159 $\pm$ 0,0170}. \\
+Phân tích lỗi & Ma trận nhầm lẫn, 30 mẫu lỗi, 4 nhóm lỗi chính; giải thích vì sao ``A hỗ trợ B'' không hiệu quả. \\
+Diễn tập và đóng băng & Hai lượt diễn tập trên fold giấu nhãn (lượt 2: A 0,7474; B 0,6317); sửa lỗi lệch phân phối; đóng băng 04/12/2026. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về mặt kỹ thuật, kết quả quan trọng nhất là: (i) mô hình ngôn ngữ tiền huấn luyện vượt xa mô hình từ vựng, đặc biệt ở Subtask B; (ii) kết hợp mô hình đem lại thêm 0,012–0,018 macro-F1 so với mô hình đơn tốt nhất; (iii) ngữ cảnh video và LLM zero/few-shot, dù hấp dẫn về lý thuyết, chưa giúp được trong thiết lập của đồ án. Về mặt phương pháp, đồ án cho thấy giá trị của việc \emph{đặt luật trước khi xem kết quả} và \emph{diễn tập trước khi thi}.
+
+\section{Hạn chế}
+\begin{enumerate}
+  \item \textbf{Đánh giá:} điểm dùng để chọn hệ thống là cross-fitting ở tầng quyết định, chưa phải nested CV cho toàn pipeline. Diễn tập dùng fold 0, vốn đã tham gia phát triển, nên hơi lạc quan.
+  \item \textbf{Chỉ một seed (42):} độ lệch chuẩn giữa các fold (0,010–0,026) cùng cỡ với nhiều mức cải thiện; chưa tách được cải thiện 0,005 khỏi nhiễu.
+  \item \textbf{Nhiều phép so sánh:} 6 chiến lược ensemble, 4 biến thể stacking qua 2 lượt — có rủi ro chọn trúng may. Diễn tập cho thấy stacking A kém trung bình đều trên fold giấu nhãn ở cả hai lượt.
+  \item \textbf{Lớp implicit:} F1 implicit của hệ thống B cuối (0,4426) còn thấp hơn hệ thống B trước đó (0,4631); macro-F1 tăng nhờ lớp \code{no} và explicit.
+  \item \textbf{Ngữ cảnh:} các cách đưa tiêu đề/mô tả đã thử đều không giúp, trong khi guideline nhấn mạnh vai trò của ngữ cảnh.
+  \item \textbf{Qwen:} chỉ đánh giá trên fold 0, bản lượng tử hoá Q4\_K\_M, input khác các mô hình có giám sát, và không có xác suất để kết hợp.
+  \item \textbf{Môi trường:} máy cá nhân và Kaggle dùng các phiên bản thư viện khác nhau (Transformers 5.14.1, 5.16.1, 5.20.2); kết quả tái lập phụ thuộc phần cứng và phiên bản.
+  \item \textbf{Chưa có điểm test chính thức} tại thời điểm nộp báo cáo.
+\end{enumerate}
+
+\section{Hướng phát triển}
+\begin{itemize}
+  \item \textbf{Chạy nhiều seed} để ước lượng nhiễu, trước khi nhận các cải tiến nhỏ.
+  \item \textbf{Đánh giá chặt hơn:} thêm outer split để có nested CV cho toàn pipeline.
+  \item \textbf{Ngữ cảnh có chọn lọc (gated late-fusion):} mã hoá bình luận và ngữ cảnh riêng, dùng cổng học được để quyết định khi nào ngữ cảnh có ích; tách tín hiệu của bình luận khỏi phần dùng chung theo video.
+  \item \textbf{Coi B là bài toán có thứ tự} (no $<$ implicit $<$ explicit) hoặc dùng nhãn mềm ở ranh giới, phù hợp với quan sát rằng lỗi ``gần'' chiếm đa số.
+  \item \textbf{Chính quy hoá khi fine-tune} (R-Drop, huấn luyện đối kháng FGM) cho thành phần mạnh nhất; lợi ích kỳ vọng nhỏ, cần so cặp.
+  \item \textbf{Dùng LLM sinh lời giải thích} rồi dùng chúng để huấn luyện mô hình nhỏ; tốn nhiều giờ GPU, hiệu quả chưa chắc chắn.
+  \item \textbf{Mở rộng} sang Subtask C và các ngôn ngữ khác của task; viết system paper cho SemEval-2027.
+\end{itemize}
+
+\section{Bài học rút ra}
+\begin{enumerate}
+  \item \textbf{Chia dữ liệu đúng quan trọng ngang chọn mô hình.} Chia ngẫu nhiên trên dữ liệu có cấu trúc video làm điểm ảo tới 0,057 — lớn hơn khoảng cách giữa phần lớn các mô hình.
+  \item \textbf{Kiểm tra dữ liệu trung gian tự động.} Bộ kiểm tra OOF đã chặn mô hình NaN trước khi nó lặng lẽ làm hỏng ensemble.
+  \item \textbf{Khi mô hình ``không học'', nghi ngờ cả hạ tầng.} Lỗi DeBERTa-v3 không nằm ở kiến trúc hay siêu tham số, mà ở kiểu dữ liệu của checkpoint.
+  \item \textbf{Đặt luật trước, rồi tuân theo.} Quy tắc ``$\geq$ 0,005 và 5/5 fold'' đã từ chối stacking B dù trung bình cao hơn; quy tắc dung sai $-$0,01 cho diễn tập giúp quyết định không bị cảm tính.
+  \item \textbf{Diễn tập phát hiện lỗi mà OOF không thấy.} Sự lệch phân phối khi áp stacker/bias lên xác suất đã trung bình chỉ lộ ra khi chạy lại toàn bộ quy trình test.
+  \item \textbf{Đọc dữ liệu bằng mắt.} Phân tích tay 65 mẫu giải thích được những gì con số không giải thích: vì sao implicit khó, vì sao ngữ cảnh cần mà chưa giúp, và vì sao A không ``cứu'' được B.
+  \item \textbf{Trung thực về giới hạn.} Báo cáo cả những kết quả không như mong đợi (ngữ cảnh, LLM, A$\rightarrow$B, stacking trên fold giấu nhãn) giúp người đọc đánh giá đúng hệ thống.
+\end{enumerate}
+
+\begin{tomtatchuong}
+Đồ án đã xây dựng và đóng băng một hệ thống cho StereoQueerEval Subtask A (stacking, OOF 0,7587) và B (trung bình + bias, OOF 0,6159), với quy trình đánh giá chặt chẽ và một lần diễn tập đầy đủ. Hạn chế lớn nhất là lớp thù ghét ngầm, việc chưa khai thác được ngữ cảnh video và việc chỉ có một seed. Bài học quan trọng nhất: đánh giá đúng, kiểm tra tự động và đặt luật trước quan trọng không kém việc chọn mô hình mạnh.
+\end{tomtatchuong}

@@ -1,0 +1,147 @@
+% =====================================================================
+%                              PHỤ LỤC
+% =====================================================================
+
+\chapter{Tái lập kết quả}\label{app:taolap}
+
+\section{Môi trường}
+Bảng~\ref{tab:moitruong} liệt kê môi trường phần cứng và phiên bản thư viện của từng nhóm thí nghiệm.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Môi trường chạy các thí nghiệm.}
+\label{tab:moitruong}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
+\toprule
+Nơi chạy & Cấu hình \\
+\midrule
+Kaggle (huấn luyện, kiểm chứng lưu/nạp, DeBERTa-v3, diễn tập lượt 1) & Tesla T4; Python 3.13.15; PyTorch 2.11.0+cu128; Transformers 5.16.1; scikit-learn 1.6.1; CUDA 12.8 \\
+Kaggle (diễn tập lượt 2, 04/12/2026) & Tesla T4; Python 3.13.16; PyTorch 2.11.0+cu130; Transformers 5.20.2 \\
+Máy cá nhân (CPU: chọn hệ thống, stacking, kiểm thử; GPU: chẩn đoán DeBERTa-v3) & Python 3.14.4; PyTorch 2.11 (cu128); Transformers 5.14.1; GPU RTX A2000 \\
+Qwen2.5 & Ollama 0.40.3; \code{qwen2.5:7b-instruct-q4\_K\_M}; \code{num\_ctx} 4096; Python 3.13.15 \\
+\bottomrule
+\end{tabularx}
+\nguon{\tep{outputs/p82_rehearsal/kaggle_env.json}, \tep{outputs/p82_rehearsal_v2/kaggle_env.json}, \tep{outputs/llm_cache/environment.json}.}
+\end{table}
+
+Các bước nặng (huấn luyện, diễn tập) chạy trên GPU T4 của Kaggle; phần chọn hệ thống chỉ cần CPU. Không cài hoặc hạ cấp thư viện bằng \code{\%pip} trong notebook.
+
+\section{Cấu trúc mã nguồn và lệnh chính}
+Mọi đường dẫn tính từ thư mục dự án \tep{SemEval2027_Task8/}.
+\begin{itemize}
+  \item \tep{data/splits/folds_en.csv}: phép chia 5 fold chuẩn (2.989 mẫu, 243 video).
+  \item \tep{src/sqe/}: thư viện của đồ án — đọc dữ liệu và dựng input (\code{data.py}), baseline cổ điển (\code{classical.py}), huấn luyện transformer (\code{train.py}), LLM (\code{llm.py}), bias và ensemble (\code{decision.py}), stacking (\code{stacking.py}), kiểm tra OOF (\code{validation.py}), suy luận test (\code{testtime.py}), ghi tệp nộp (\code{submission.py}).
+  \item \tep{notebooks/}: các notebook thí nghiệm (baseline, ngữ cảnh, đa nhiệm, Qwen, phân tích lỗi, DeBERTa-v3, stacking).
+  \item Chọn hệ thống (CPU, không huấn luyện): \tep{python -X utf8 scripts/run_p3_selection.py}.
+  \item Suy luận test: \code{python scripts/predict\_test.py -{}-test <tsv>}; diễn tập có chấm điểm: \code{-{}-pseudo-test-fold K}; chạy thử: \code{-{}-smoke}.
+  \item Cấu hình hệ thống đã đóng băng (kèm mã băm nguồn, thứ tự nhãn, cấu hình thành phần, quy tắc và kết quả đóng băng): \tep{outputs/submissions/recipe.json}.
+  \item Kiểm tra toàn bộ artifact: \code{python scripts/audit\_artifacts.py}.
+  \item Biểu đồ trong báo cáo: \code{python report/bao\_cao/v2/scripts/make\_figures.py} (chỉ đọc \tep{outputs/}).
+\end{itemize}
+
+\section{Kiểm thử}
+Bộ kiểm thử \tep{tests/} có \textbf{46 test, đều đạt} sau bản sửa áp theo fold, gồm các nhóm: kiểm tra OOF, ensemble từ chối NaN, chọn hệ thống không rò rỉ fold đang chấm, lưu/nạp checkpoint, và quy trình suy luận test.
+
+% ---------------------------------------------------------------------
+\chapter{Định dạng tệp nộp và lịch SemEval-2027 Task 8}\label{app:dinhdang}
+
+\section{Định dạng tệp nộp}
+Mỗi subtask nộp một tệp. Mỗi dòng gồm \code{StereoQueerEval\_id} và nhãn, ngăn cách bằng tab; tệp không chứa văn bản gốc và phải giữ nguyên ID cùng thứ tự. Nhãn A: \code{yes} / \code{no}. Nhãn B: \code{yes\_explicit} / \code{yes\_implicit} / \code{no}. Script suy luận ghi \code{A.tsv} và \code{B.tsv} (không header), có dạng như Bảng~\ref{tab:dinhdang}.
+\begin{table}[!htbp]
+\centering
+\caption{Minh hoạ cấu trúc hai tệp nộp (\code{\textbackslash t} là ký tự tab; ID minh hoạ).}
+\label{tab:dinhdang}
+\begin{tabular}{@{}l@{\hspace{2cm}}l@{}}
+\code{A.tsv} & \code{B.tsv} \\
+\midrule
+\code{<id\_1>\textbackslash t yes} & \code{<id\_1>\textbackslash t yes\_implicit} \\
+\code{<id\_2>\textbackslash t no} & \code{<id\_2>\textbackslash t no} \\
+\end{tabular}
+\end{table}
+\bosung{quy cách header, tên tệp, cách nén và giới hạn số lượt nộp trên Codabench — kiểm tra trực tiếp trên trang Codabench của task}.
+
+\section{Lịch của task}
+Bảng~\ref{tab:lich} cho thấy hạn nộp báo cáo học phần nằm giữa cửa sổ đánh giá chính thức, nên báo cáo dùng điểm phát triển và điểm diễn tập (mục~\ref{sec:test}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các mốc thời gian của SemEval-2027 Task 8 (kiểm tra ngày 18/12/2026) và của học phần.}
+\label{tab:lich}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mốc & Ngày & Ghi chú \\
+\midrule
+Phát dữ liệu train & 18/09/2026 & \\
+Mở Codabench & 27/10/2026 & \\
+Đóng băng hệ thống của nhóm & 04/12/2026 & sau diễn tập lượt 2 \\
+\textbf{Phát test EN/IT/NL/FA, bắt đầu đánh giá} & \textbf{10/01/2027} & A và B dùng chung cửa sổ \\
+\textbf{Hạn nộp báo cáo học phần} & \textbf{23/01/2027} & nằm giữa cửa sổ đánh giá \\
+\textbf{Kết thúc đánh giá} & \textbf{31/01/2027} & BTC có thể kết thúc sớm hơn \\
+System paper & 02/2027 & chưa có ngày cụ thể \\
+Thông báo / camera-ready & 03/2027 / 04/2027 & \\
+Workshop SemEval & 08/2027 & cùng ACL 2027 \\
+\bottomrule
+\end{tabular}
+\nguon{\url{https://stereoqueereval.github.io/important_dates}; \url{https://semeval.github.io/SemEval2027/}.}
+\end{table}
+
+% ---------------------------------------------------------------------
+\chapter{Tài liệu đính kèm: phân tích tay 65 mẫu ngữ liệu}\label{app:65mau}
+
+Tài liệu \emph{``Phân tích tay 65 mẫu ngữ liệu''} được nộp kèm báo cáo này, gồm:
+\begin{itemize}
+  \item \tep{phan_tich_65_mau.pdf}: nguồn dữ liệu, định nghĩa nhãn, cách chọn mẫu, thống kê theo nhãn/hiện tượng/độ khó, \textbf{bảng chi tiết 65 mẫu} (bình luận, tiêu đề video, nhãn, hiện tượng, độ khó, nhận xét), tổng hợp hiện tượng, hàm ý cho mô hình và lưu ý đạo đức;
+  \item \tep{samples_65.csv}: 65 mẫu ở dạng bảng (đã che slur);
+  \item \tep{thong_ke_65.csv}: thống kê 65 mẫu so với toàn bộ dữ liệu;
+  \item \tep{select_65.py}: script chọn mẫu, kiểm tra nhãn với dữ liệu gốc và sinh bảng.
+\end{itemize}
+Mục~\ref{sec:65mau} của báo cáo tóm tắt phương pháp và các phát hiện chính của tài liệu này.
+
+% ---------------------------------------------------------------------
+\chapter{Bảng phân công công việc}\label{app:phancong}
+Bảng~\ref{tab:phancong} ghi nhiệm vụ và mức đóng góp của từng thành viên; Bảng~\ref{tab:slide} phân công trình bày theo dàn ý slide dự kiến.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân công nhiệm vụ và mức độ đóng góp.}
+\label{tab:phancong}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}X>{\centering\arraybackslash}p{2.4cm}@{}}
+\toprule
+Thành viên & Nhiệm vụ & Đóng góp \\
+\midrule
+Hoàng Minh Triết\newline (24521847) & \bosung{nhiệm vụ cụ thể, ví dụ: phân tích ngữ liệu, EDA, phân tích tay 65 mẫu, phân tích lỗi, \ldots} & \bosung{\%} \\
+\midrule
+Phan Minh Trí\newline (24521843) & \bosung{nhiệm vụ cụ thể, ví dụ: huấn luyện mô hình, ensemble/stacking, diễn tập trên Kaggle, \ldots} & \bosung{\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Phân công thuyết trình (dự kiến khoảng 18 slide, $\approx$ 15 phút).}
+\label{tab:slide}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+Slide & Nội dung & Người trình bày \\
+\midrule
+1 & Bìa & Triết \\
+2 & Bối cảnh và động lực & Triết \\
+3 & Bài toán (Subtask A, B; đầu vào/đầu ra) & Triết \\
+4 & Thách thức (implicit, mỉa mai, ngữ cảnh video, mất cân bằng) & Triết \\
+5 & Ngữ liệu (2.989 mẫu, 243 video; phân phối nhãn) & Triết \\
+6 & Phân tích tay 65 mẫu & Triết \\
+7 & EDA chính (quan hệ A $\times$ B, từ vựng implicit/explicit) & Triết \\
+8 & Thiết lập đánh giá (5 fold theo video, macro-F1, quy tắc đặt trước) & Triết \\
+9 & Tổng quan pipeline & Trí \\
+10 & Các mô hình nền (TF-IDF, RoBERTa, Twitter-RoBERTa-hate, đa nhiệm, DeBERTa-v3) & Trí \\
+11 & LLM Qwen2.5 zero/few-shot & Trí \\
+12 & Ensemble và stacking & Trí \\
+13 & Ví dụ một bình luận đi qua hệ thống & Trí \\
+14 & Kết quả & Trí \\
+15 & Ngữ cảnh và ablation & Trí \\
+16 & Phân tích lỗi & Triết \\
+17 & Diễn tập toàn quy trình và nộp Codabench & Trí \\
+18 & Kết luận, hạn chế, hướng phát triển; hỏi đáp & Triết \\
+\bottomrule
+\end{tabularx}
+\end{table}

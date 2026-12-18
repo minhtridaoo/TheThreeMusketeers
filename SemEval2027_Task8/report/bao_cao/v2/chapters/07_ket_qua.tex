@@ -1,0 +1,351 @@
+% =====================================================================
+\chapter{Kết quả thực nghiệm}\label{chap:ketqua}
+% =====================================================================
+
+\begin{cauhoi}
+Mô hình nào tốt nhất, và tốt hơn bao nhiêu? Ngữ cảnh video, học đa nhiệm và LLM có giúp không? Kết hợp mô hình đem lại gì, và hệ thống cuối có giữ được phong độ khi chạy lại toàn bộ quy trình trên dữ liệu giấu nhãn?
+\end{cauhoi}
+
+\begin{tructiep}[Đọc số liệu trong chương này]
+\small Trừ khi ghi khác, mọi số là \textbf{trung bình $\pm$ độ lệch chuẩn macro-F1 trên 5 fold chia theo video} của tập train (điểm phát triển), làm tròn 4 chữ số từ các tệp CSV trong \tep{outputs/}. Đây không phải điểm test chính thức.
+\end{tructiep}
+
+% ---------------------------------------------------------------------
+\section{Baseline và mô hình đơn}\label{sec:kq-single}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Macro-F1 và F1 từng lớp của baseline và các mô hình đơn (input: comment, trừ dòng có ghi chú).}
+\label{tab:single}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Hệ thống & A macro-F1 & B macro-F1 & B: F1 no / implicit / explicit \\
+\midrule
+Random & 0,4998 $\pm$ 0,0132 & 0,3323 $\pm$ 0,0050 & 0,3961 / 0,2960 / 0,3047 \\
+Majority & 0,3575 $\pm$ 0,0003 & 0,2134 $\pm$ 0,0000 & 0,6401 / 0,0000 / 0,0000 \\
+TF-IDF + LR & 0,7002 $\pm$ 0,0209 & 0,5249 $\pm$ 0,0138 & 0,6782 / 0,3857 / 0,5107 \\
+TF-IDF + LR (comment + title) & 0,6775 $\pm$ 0,0234 & 0,4833 $\pm$ 0,0216 & 0,6705 / 0,3113 / 0,4682 \\
+RoBERTa-base & 0,7274 $\pm$ 0,0098 & 0,5856 $\pm$ 0,0179 & 0,7311 / 0,4332 / 0,5925 \\
+Twitter-RoBERTa-hate & 0,7335 $\pm$ 0,0115 & 0,5870 $\pm$ 0,0114 & 0,7364 / 0,4246 / 0,6001 \\
+Multi-task Twitter-RoBERTa-hate & 0,7354 $\pm$ 0,0111 & 0,6006 $\pm$ 0,0259 & 0,7501 / 0,4313 / 0,6204 \\
+\textbf{DeBERTa-v3-base} & \textbf{0,7404 $\pm$ 0,0090} & \textbf{0,6041 $\pm$ 0,0192} & 0,7499 / 0,4433 / 0,6192 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/results/validated_results.csv}. F1 từng lớp của A (no / yes): TF-IDF 0,7333 / 0,6671; RoBERTa 0,7590 / 0,6958; DeBERTa-v3 0,7697 / 0,7110.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_macro_f1_models.png}
+\caption{Macro-F1 (trung bình $\pm$ độ lệch chuẩn 5 fold) của baseline, mô hình đơn và hệ thống cuối. Vẽ từ \tep{validated_results.csv}.}
+\label{fig:macro-models}
+\end{figure}
+
+Bảng~\ref{tab:single} và Hình~\ref{fig:macro-models} cho ba nhận xét:
+\begin{itemize}
+  \item \textbf{Mọi transformer đều vượt TF-IDF rõ rệt}, và khoảng cách ở B lớn hơn ở A: RoBERTa hơn TF-IDF 0,0607 ở B nhưng chỉ 0,0272 ở A. Phân biệt các mức thù ghét cần hiểu ngữ cảnh câu nhiều hơn phát hiện khuôn mẫu. Thêm tiêu đề vào TF-IDF lại làm \emph{giảm} điểm (A $-$0,0227; B $-$0,0416).
+  \item \textbf{DeBERTa-v3 là mô hình đơn tốt nhất ở cả hai subtask.} So cặp từng fold, DeBERTa-v3 hơn RoBERTa 0,0130 ở A (thắng 5/5 fold) và 0,0186 ở B (5/5); hơn Twitter-RoBERTa-hate 0,0069 ở A (4/5) và 0,0171 ở B (5/5). Tiền huấn luyện trên tweet/hate speech (Twitter-RoBERTa-hate) chỉ nhỉnh hơn RoBERTa rất ít.
+  \item \textbf{Implicit là lớp khó nhất ở mọi mô hình} (Hình~\ref{fig:perclassB}). Với transformer, F1 implicit chỉ khoảng 0,42–0,44, thấp hơn F1 explicit khoảng 0,16–0,19.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_perclass_B.png}
+\caption{F1 từng lớp của Subtask B (OOF 5 fold). Lớp \code{yes\_implicit} (vàng) thấp nhất ở mọi mô hình, kể cả hệ thống cuối.}
+\label{fig:perclassB}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Các thí nghiệm phân tích}
+
+\subsection{Ngữ cảnh video có giúp không?}\label{sec:ngucanh}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Ảnh hưởng của cách đưa ngữ cảnh vào RoBERTa-base (Δ so với C0).}
+\label{tab:ngucanh}
+\begin{tabular}{@{}lcrcr@{}}
+\toprule
+Input (\code{max\_length}) & A macro-F1 & Δ A & B macro-F1 & Δ B \\
+\midrule
+C0: comment (128) & 0,7274 $\pm$ 0,0098 & — & 0,5856 $\pm$ 0,0179 & — \\
+C1: cặp (comment, title) (128) & 0,7266 $\pm$ 0,0120 & $-$0,0008 & 0,5808 $\pm$ 0,0090 & $-$0,0048 \\
+C2: cặp (comment, title + desc) (256) & 0,7288 $\pm$ 0,0053 & +0,0014 & 0,5692 $\pm$ 0,0173 & $-$0,0164 \\
+C3: ghép thẳng t + d + c (256) & 0,7113 $\pm$ 0,0162 & $-$0,0161 & 0,5506 $\pm$ 0,0150 & $-$0,0350 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/results/validated_results.csv}; Δ tính từ cùng tệp.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{fig_context_delta.png}
+\caption{Chênh lệch macro-F1 so với chỉ dùng comment (C0) khi thêm ngữ cảnh video vào RoBERTa-base.}
+\label{fig:ctx}
+\end{figure}
+
+Câu trả lời, với các cách đã thử, là \textbf{không} (Bảng~\ref{tab:ngucanh}, Hình~\ref{fig:ctx}):
+\begin{itemize}
+  \item Không cách nào cải thiện ổn định. Ở A, C2 chỉ tăng 0,0014 và thắng 3/5 fold. Ở B, mọi cách đưa ngữ cảnh đều làm giảm điểm.
+  \item Mức giảm \emph{khó giải thích bằng cắt cụt}: C2 cắt bình luận ít hơn C0 (2,7\% so với 4,5\%, Bảng~\ref{tab:catcut}) nhưng vẫn giảm 0,0164 ở B. Riêng C3 giảm mạnh nhất, phù hợp với việc 8,2\% bình luận bị mất hẳn.
+  \item Một giả thuyết: tiêu đề và mô tả dùng chung theo video, nên mô hình có thể học các tương quan riêng của video (mục~\ref{sec:chiavideo}) — những tương quan không tổng quát sang video mới. Giả thuyết này chưa được kiểm chứng riêng.
+\end{itemize}
+Kết luận chỉ áp dụng cho các cách đã thử; không suy ra rằng ngữ cảnh luôn vô ích. Ví dụ ở mục~\ref{sec:e2e} cho thấy ngữ cảnh \emph{có} giúp trong từng trường hợp cụ thể, và vì thế các biến thể C1–C3 vẫn được giữ làm thành phần của stacking A.
+
+\subsection{Học đa nhiệm, trọng số lớp và bias}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Các biến thể của Twitter-RoBERTa-hate (input comment).}
+\label{tab:mt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Biến thể & A macro-F1 & B macro-F1 & B: F1 implicit \\
+\midrule
+Single & 0,7335 $\pm$ 0,0115 & 0,5870 $\pm$ 0,0114 & 0,4246 \\
+Single + bias & 0,7311 $\pm$ 0,0115 & 0,5905 $\pm$ 0,0108 & 0,4403 \\
+Multi-task (MT) & 0,7354 $\pm$ 0,0111 & \textbf{0,6006 $\pm$ 0,0259} & 0,4313 \\
+MT + bias & \textbf{0,7362 $\pm$ 0,0110} & 0,5962 $\pm$ 0,0160 & 0,4412 \\
+MT + cw & 0,7301 $\pm$ 0,0127 & 0,5982 $\pm$ 0,0221 & 0,4475 \\
+MT + cw + bias & 0,7352 $\pm$ 0,0109 & 0,5957 $\pm$ 0,0184 & 0,4167 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/results/validated_results.csv} (các dòng của thí nghiệm đa nhiệm).}
+\end{table}
+
+Với cùng encoder và input, học đa nhiệm tăng B khoảng 0,0136 so với mô hình đơn nhiệm (0,6006 so với 0,5870), còn A gần như không đổi (Bảng~\ref{tab:mt}) — phù hợp với trực giác rằng tín hiệu khuôn mẫu giúp nhận ra thù ghét. Tuy nhiên độ lệch chuẩn của MT ở B khá lớn (0,0259), và trọng số lớp hay bias không cải thiện thêm một cách nhất quán. Hai biến thể MT và MT-cw được giữ làm thành phần vì chúng ``nhìn'' dữ liệu khác với DeBERTa-v3, có lợi cho ensemble.
+
+\subsection{LLM zero-shot và few-shot}\label{sec:kq-qwen}
+
+\begin{canhbao}
+\small\textbf{So sánh không cùng điều kiện.} Bảng~\ref{tab:qwen} chỉ dùng fold 0 (599 mẫu), không có độ lệch chuẩn. Qwen nhận \textbf{title + description + comment}, còn các mô hình có giám sát chỉ nhận \textbf{comment}. Đây là so sánh giữa các cấu hình hệ thống, không tách được tác động của kiến trúc hay ngữ cảnh; không so trực tiếp với các trung bình 5 fold ở bảng khác.
+\end{canhbao}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{So sánh trên fold 0: mô hình fine-tune (comment) và Qwen2.5-7B-Instruct (title + desc + comment).}
+\label{tab:qwen}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Hệ thống (fold 0) & A macro-F1 & B macro-F1 & B: F1 no / implicit / explicit \\
+\midrule
+Majority & 0,3573 & 0,2134 & 0,6402 / 0,0000 / 0,0000 \\
+TF-IDF + LR & 0,7056 & 0,5245 & 0,6898 / 0,3732 / 0,5104 \\
+RoBERTa-base & 0,7314 & 0,6171 & 0,7283 / 0,4904 / 0,6325 \\
+Twitter-RoBERTa-hate & 0,7397 & 0,6095 & 0,7421 / 0,4575 / 0,6289 \\
+Multi-task Twitter-RoBERTa-hate & 0,7431 & 0,6111 & 0,7606 / 0,4380 / 0,6348 \\
+Qwen2.5-7B zero-shot & 0,6074 & 0,4612 & 0,6864 / 0,1611 / 0,5362 \\
+Qwen2.5-7B few-shot & 0,6927 & 0,5187 & 0,7027 / 0,3402 / 0,5132 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/results/llm_comparison_fold0.csv}.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_qwen_fold0.png}
+\caption{Macro-F1 trên fold 0 của các mô hình fine-tune và Qwen2.5 (màu tím).}
+\label{fig:qwen}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{llm_confusion_fold0.png}
+\caption{Ma trận nhầm lẫn của Qwen2.5 trên fold 0 (zero-shot và few-shot).}
+\label{fig:qwen-cm}
+\end{figure}
+
+Nhận xét (Bảng~\ref{tab:qwen}, Hình~\ref{fig:qwen}, \ref{fig:qwen-cm}):
+\begin{itemize}
+  \item Few-shot cải thiện Qwen rõ rệt: A tăng 0,0853, B tăng 0,0575; F1 implicit tăng mạnh (0,1611 $\rightarrow$ 0,3402), nhưng F1 explicit giảm (0,5362 $\rightarrow$ 0,5132).
+  \item F1 implicit của zero-shot rất thấp (0,1611): không có ví dụ, LLM hiếm khi gán nhãn thù ghét \emph{ngầm} — đúng với độ khó của lớp hàm ý.
+  \item Dù được xem cả ngữ cảnh video, Qwen few-shot vẫn thấp hơn cả TF-IDF trên cùng fold. Cộng với việc không có xác suất để kết hợp, Qwen được giữ làm thí nghiệm đối chiếu, không vào hệ thống chính.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Chọn hệ thống và diễn tập toàn quy trình}
+
+\subsection{Ensemble}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Sáu chiến lược ensemble (cross-fit). ``Thắng/5'' là số fold hơn best single không bias. A: lượt chọn đầu (9 ứng viên); B: lượt chọn lại có DeBERTa-v3 (10 ứng viên).}
+\label{tab:ensemble}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Chiến lược & A macro-F1 & Thắng/5 & B macro-F1 & Thắng/5 & B: F1 implicit \\
+\midrule
+Best single & 0,7323 $\pm$ 0,0146 & — & 0,5897 $\pm$ 0,0182 & — & 0,4208 \\
+Best single + bias & 0,7338 $\pm$ 0,0143 & 3 & 0,5962 $\pm$ 0,0160 & 4 & 0,4451 \\
+Top-3 mean & 0,7419 $\pm$ 0,0102 & 4 & 0,6145 $\pm$ 0,0230 & 5 & 0,4555 \\
+Top-3 mean + bias & 0,7396 $\pm$ 0,0095 & 3 & \textbf{0,6159 $\pm$ 0,0170} & 5 & 0,4426 \\
+Greedy & 0,7455 $\pm$ 0,0142 & 4 & 0,6082 $\pm$ 0,0214 & 5 & 0,4384 \\
+Greedy + bias & \textbf{0,7460 $\pm$ 0,0103} & 4 & 0,6126 $\pm$ 0,0181 & 5 & 0,4518 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/results/p3_strategies.csv}; điểm từng fold ở \tep{p3_folds.csv}.}
+\end{table}
+
+\textbf{Quyết định (Bảng~\ref{tab:ensemble}):}
+\begin{itemize}
+  \item \textbf{A:} greedy + bias đạt 0,7460, hơn best single + bias 0,0122 — qua ngưỡng 0,005. Khi chọn lại với DeBERTa-v3, greedy + bias mới đạt 0,7471, chỉ hơn phương án cũ 0,0011 (thắng 2/5), nên \emph{giữ} phương án cũ ở bước này.
+  \item \textbf{B:} top-3 mean + bias gồm DeBERTa-v3, MT và MT-cw đạt 0,6159, hơn hệ thống B trước đó (0,6075, chưa có DeBERTa-v3) 0,0084 và thắng 5/5 fold, nên \emph{được nhận}. Đánh đổi theo lớp: F1 no tăng 0,7391 $\rightarrow$ 0,7507, explicit tăng 0,6202 $\rightarrow$ 0,6543, nhưng \textbf{implicit giảm 0,4631 $\rightarrow$ 0,4426}.
+\end{itemize}
+
+\subsection{Stacking}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Stacking (10 ứng viên mỗi subtask) so với phương án ensemble hiện hành (Δ: chênh lệch so với ensemble hiện hành).}
+\label{tab:stacking}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Hệ thống & macro-F1 & Δ & Thắng/5 & F1 implicit (B) \\
+\midrule
+A: ensemble hiện hành (greedy + bias) & 0,7460 $\pm$ 0,0103 & — & — & — \\
+\textbf{A: stack\_A} & \textbf{0,7587 $\pm$ 0,0073} & +0,0127 & 5/5 & — \\
+A: stack\_A+B & 0,7517 $\pm$ 0,0106 & +0,0057 & 4/5 & — \\
+\midrule
+B: ensemble hiện hành (top-3 + bias) & 0,6159 $\pm$ 0,0170 & — & — & 0,4426 \\
+B: stack\_B & 0,6252 $\pm$ 0,0141 & +0,0093 & 3/5 & 0,4806 \\
+B: stack\_B+A & 0,6172 $\pm$ 0,0219 & +0,0013 & 2/5 & 0,4635 \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/p8_stacking/p8_results.csv}; điểm từng fold ở \tep{p8_folds.csv}.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_selection_ladder.png}
+\caption{Từ mô hình đơn đến hệ thống được chọn (macro-F1 cross-fit, thanh lỗi là độ lệch chuẩn 5 fold).}
+\label{fig:ladder}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_folds_stacking.png}
+\caption{Macro-F1 theo từng fold. Trái: stacking A thắng ở cả 5 fold. Phải: stacking B có trung bình cao hơn nhưng chỉ thắng 3/5 fold.}
+\label{fig:folds}
+\end{figure}
+
+\textbf{Quyết định (Bảng~\ref{tab:stacking}, Hình~\ref{fig:ladder}, \ref{fig:folds}):}
+\begin{itemize}
+  \item \textbf{stack\_A được nhận} vì đạt điều kiện chặt ($\geq$ 0,005 và thắng 5/5 fold); mức tăng ở từng fold từ +0,004 đến +0,018, đồng thời độ lệch chuẩn giảm (0,0103 $\rightarrow$ 0,0073).
+  \item \textbf{stack\_B không được nhận}: trung bình cao hơn (+0,0093, F1 implicit 0,4806) nhưng chỉ thắng 3/5 fold. Đây là ví dụ quy tắc đặt trước ``kìm'' một cải tiến trông hấp dẫn nhưng chưa ổn định.
+  \item \textbf{Ý tưởng ``A hỗ trợ B'' (stack\_B+A) bị bác}: thêm xác suất A không giúp được B. Lý do khả dĩ được phân tích ở mục~\ref{sec:quymo-loi}.
+  \item Ở lượt stacking đầu tiên (9 ứng viên, chưa có DeBERTa-v3), stack\_A chỉ hơn 0,0066 (thắng 4/5) và \emph{chưa} được nhận: vừa qua ngưỡng sau khi đã thử 4 biến thể nên có rủi ro trúng may, và tập ứng viên sắp thay đổi.
+\end{itemize}
+Tổng cộng đã thử 4 biến thể stacking qua 2 lượt, nên rủi ro chọn trúng may vẫn còn — đây là một lý do cần diễn tập (mục~\ref{sec:dientap}).
+
+\subsection{Hệ thống cuối}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Hệ thống cuối (đóng băng ngày 04/12/2026).}
+\label{tab:recipe}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{2.6cm}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+ & Chiến lược & Thành phần & macro-F1 (OOF) và F1 từng lớp \\
+\midrule
+A & Stacking hồi quy logistic & 10 mô hình: DeBERTa-v3, MT, MT-cw, RoBERTa (C0, C1, C2, C3), Twitter-RoBERTa-hate, TF-IDF comment, TF-IDF comment + title & \textbf{0,7587 $\pm$ 0,0073}\newline no 0,7803 / yes 0,7371 \\
+\midrule
+B & Trung bình 3 mô hình + bias & DeBERTa-v3, MT, MT-cw (trọng số đều); bias (no; implicit; explicit) = (0; 0,2; 0,5) & \textbf{0,6159 $\pm$ 0,0170}\newline no 0,7507 / impl. 0,4426 / expl. 0,6543 \\
+\bottomrule
+\end{tabularx}
+\nguon{\tep{outputs/submissions/recipe.json}; \tep{outputs/results/validated_results.csv}.}
+\end{table}
+
+So với mô hình đơn tốt nhất (DeBERTa-v3), hệ thống cuối tăng 0,0183 ở A và 0,0118 ở B (Bảng~\ref{tab:recipe}); so với baseline TF-IDF, tăng 0,0585 ở A và 0,0910 ở B.
+
+\subsection{Kiểm chứng lưu và nạp mô hình}
+Trước khi nâng cấp hệ thống, phiên bản ensemble ban đầu (A greedy + bias; B top-3 + bias, chưa có DeBERTa-v3) đã được huấn luyện, lưu và nạp lại trên Kaggle Tesla T4 qua ba lượt: chạy thử nhỏ (64/16 mẫu, 1 epoch), chạy kiểm tra (train fold 1–4, kiểm tra fold 0: A 0,754877, B 0,614572) và chạy đầy đủ (2.989 mẫu, 32 mẫu dò). Cả 27 phép so sánh dự đoán trước và sau khi nạp đều khớp tuyệt đối (\code{max\_abs\_diff} = 0,0), việc nạp chạy offline trong một tiến trình mới. Điểm trên fold 0 ở đây chỉ để kiểm tra pipeline (fold 0 đã tham gia phát triển), không phải điểm test.
+
+\subsection{Diễn tập toàn quy trình}\label{sec:dientap}
+
+\begin{tructiep}
+Điểm OOF trả lời câu hỏi ``mỗi mô hình tốt đến đâu''. Nhưng quy trình test thật khác: huấn luyện lại 11 mô hình, fit lại stacker/bias, dự đoán bằng trung bình các mô hình fold, ghi tệp. Diễn tập là ``thi thử'' toàn bộ quy trình đó trên một fold được giấu nhãn, để phát hiện lỗi \emph{trước} khi có dữ liệu test thật.
+\end{tructiep}
+
+\paragraph{Lượt 1.} Fold 0 đóng vai tập test giấu nhãn (599 mẫu); toàn bộ quy trình chạy trên fold 1–4 (2.390 mẫu, CV 4 fold) trên Kaggle T4 ở bf16, tổng 164 phút. Kết quả: A 0,7458, B 0,6365 — lệch so với mốc OOF trên cùng fold (A 0,7523, B 0,6322) dưới 0,03, đạt tiêu chí diễn tập. Thời gian mỗi mô hình: transformer \code{max\_length} 128 khoảng 13,7–16,2 phút, 256 khoảng 31 phút, TF-IDF dưới 0,2 phút.
+
+\paragraph{Phát hiện lệch phân phối.} Trên fold giấu nhãn, stacking A lại thấp hơn trung bình đều của 10 thành phần ($-$0,014) và thấp hơn cả DeBERTa-v3 đơn (0,7641); bias B làm điểm giảm nhẹ ($-$0,004). Dự đoán lệch về phía ``có'': A đoán \code{yes} ở 51,42\% mẫu (thật 44,4\%), B đoán \code{no} ở 40,57\% mẫu (thật 47,1\%). Nguyên nhân khả dĩ (đã đo): stacker và bias được học trên OOF, nơi mỗi dòng đến từ \emph{một} mô hình, nhưng lúc test lại được áp lên xác suất \emph{đã trung bình} của 4 mô hình fold. Phép trung bình làm xác suất ``mềm'' hơn: tỷ lệ |logit| test/OOF khoảng 0,94 (transformer 0,89–0,98). Bias B fit lại trong diễn tập cũng khác bias của hệ thống ((0; 0,6; 0,4) so với (0; 0,2; 0,5)).
+
+\paragraph{Bản sửa.} Stacker và bias được áp cho \textbf{từng mô hình fold trước, rồi mới lấy trung bình} (Hình~\ref{fig:perfold}b). Ở chế độ diễn tập, báo cáo tự động chấm thêm các biến thể đối chứng: cách cũ, trung bình đều và không bias. Bộ kiểm thử (46 test) đều đạt.
+
+\paragraph{Quy tắc quyết định (đặt trước lượt 2).}
+\begin{itemize}
+  \item \textbf{A:} giữ stacking nếu điểm diễn tập của stacking (áp theo fold) $\geq$ trung bình đều $-$ 0,01; nếu không, đổi A sang trung bình đều 10 thành phần (OOF 0,7536).
+  \item \textbf{B:} giữ bias nếu điểm có bias $\geq$ điểm không bias $-$ 0,01; nếu không, bỏ bias (OOF không bias 0,6145, có bias 0,6159).
+  \item Dung sai $-$0,01 vì một fold 599 mẫu có nhiễu khoảng $\pm$0,02, và bằng chứng OOF 5 fold nghiêng nhẹ về phương án có tham số. Sau quyết định này, đóng băng hệ thống.
+\end{itemize}
+
+\paragraph{Lượt 2} (04/12/2026; Tesla T4, 158,3 phút; cùng thiết lập).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Kết quả diễn tập lượt 2 trên fold 0 giấu nhãn (599 mẫu).}
+\label{tab:dientap}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Biến thể & A macro-F1 & B macro-F1 \\
+\midrule
+\textbf{Hệ thống nộp (áp theo fold)} & \textbf{0,7474} & \textbf{0,6317} \\
+Cách cũ (trung bình rồi mới áp) & 0,7474 & 0,6365 \\
+Trung bình đều các thành phần & 0,7545 & 0,6402 \\
+Không bias & — & 0,6402 \\
+Mốc: OOF của hệ thống trên cùng fold 0 & 0,7523 & 0,6322 \\
+\midrule
+Phân bố nhãn dự đoán & \makecell{yes 50,9\%\\no 49,1\%} & \makecell{no 41,2\% / expl. 31,6\%\\impl. 27,2\%} \\
+\bottomrule
+\end{tabular}
+\nguon{\tep{outputs/p82_rehearsal_v2/report.json}. F1 từng lớp của hệ thống nộp: A no 0,7592 / yes 0,7356; B no 0,7486 / implicit 0,4969 / explicit 0,6496.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_rehearsal.png}
+\caption{Diễn tập toàn quy trình trên fold 0 giấu nhãn: hai lượt nộp, phương án trung bình đều và mốc OOF. Trục tung bắt đầu từ 0,55 để thấy rõ chênh lệch.}
+\label{fig:rehearsal}
+\end{figure}
+
+\textbf{Quyết định (Bảng~\ref{tab:dientap}, Hình~\ref{fig:rehearsal}):} A chênh $-$0,0071 so với trung bình đều (ngưỡng $-$0,01) $\Rightarrow$ \textbf{giữ stacking}. B chênh $-$0,0085 so với không bias (ngưỡng $-$0,01) $\Rightarrow$ \textbf{giữ bias}. Hệ thống được \textbf{đóng băng ngày 04/12/2026} với cấu hình ở Bảng~\ref{tab:recipe}; quyết định do script áp tự động theo quy tắc, kèm mã băm của báo cáo diễn tập.
+
+\begin{canhbao}
+\small\textbf{Nhận xét thận trọng.} Trên fold giấu nhãn, phương án có tham số học (stacking, bias) thua trung bình đều ở \emph{cả hai lượt} (A: $-$0,0137 rồi $-$0,0071; B: $-$0,0037 rồi $-$0,0085), dù đều nằm trong dung sai đã đặt. Ngược lại, trên OOF 5 fold, phương án có tham số nhỉnh hơn (A +0,0051; B +0,0014). Bằng chứng một fold (nhiễu $\approx\pm$0,02) không đủ để đảo quyết định, nên nhóm giữ đúng quy tắc. Điểm test có thể thấp hơn điểm OOF phát triển khoảng 0,005–0,015. So với lượt 1, chênh lệch nhỏ giữa hai lượt (A 0,7458 $\rightarrow$ 0,7474; B 0,6365 $\rightarrow$ 0,6317) nằm trong nhiễu do huấn luyện lại (khác phiên bản thư viện, GPU).
+\end{canhbao}
+
+% ---------------------------------------------------------------------
+\section{Kết quả test chính thức}\label{sec:test}
+
+Kỳ đánh giá chính thức của BTC diễn ra từ \textbf{10/01/2027} (phát tập test 743 mẫu EN) đến \textbf{31/01/2027}; bảng xếp hạng nhiều khả năng chỉ công bố sau khi kết thúc. Do đó \textbf{kết quả test chính thức chưa có tại thời điểm nộp báo cáo} (hạn nộp môn 23/01/2027). Hệ thống đã được đóng băng từ 04/12/2026, nên khi có tập test, nhóm chỉ chạy đúng quy trình đã diễn tập và nộp tệp \code{A.tsv}, \code{B.tsv} lên Codabench. Bảng~\ref{tab:test} để trống, sẽ được điền nếu điểm được công bố trước hạn nộp.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Kết quả trên tập test chính thức: chưa có tại thời điểm nộp báo cáo (kỳ đánh giá 10–31/01/2027).}
+\label{tab:test}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Subtask A & Subtask B \\
+\midrule
+Macro-F1 trên tập test chính thức & \bosung{nếu có} & \bosung{nếu có} \\
+Thứ hạng trên Codabench & \bosung{nếu có} & \bosung{nếu có} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Thảo luận}
+
+Trở lại các câu hỏi đầu chương:
+\begin{itemize}
+  \item \textbf{Mô hình nào tốt nhất?} DeBERTa-v3 là mô hình đơn tốt nhất (A 0,7404; B 0,6041), nhưng chỉ sau khi sửa lỗi nạp trọng số fp16.
+  \item \textbf{Ngữ cảnh video?} Không giúp ổn định với các cách đã thử, dù phân tích tay cho thấy nó cần thiết về mặt ngôn ngữ — một khoảng trống chưa giải quyết.
+  \item \textbf{Học đa nhiệm?} Giúp B khoảng 0,0136, nhưng phương sai lớn; giá trị lớn nhất của nó là làm thành phần đa dạng cho ensemble.
+  \item \textbf{LLM?} Qwen2.5-7B few-shot thua cả TF-IDF trên cùng fold; với dữ liệu gán nhãn sẵn có, fine-tune encoder vẫn hiệu quả hơn nhiều.
+  \item \textbf{Kết hợp mô hình?} Stacking tăng A thêm 0,0183 so với DeBERTa-v3; ensemble B tăng 0,0118. Nhưng diễn tập cho thấy phần lợi của tham số học trên dữ liệu mới là mong manh.
+\end{itemize}
+
+\begin{tomtatchuong}
+Transformer vượt TF-IDF rõ, DeBERTa-v3 là mô hình đơn tốt nhất. Ngữ cảnh video không giúp ổn định; đa nhiệm giúp B một chút; Qwen few-shot thua các mô hình fine-tune. Hệ thống cuối đạt OOF A 0,7587 (stacking 10 mô hình) và B 0,6159 (trung bình 3 mô hình + bias). Diễn tập toàn quy trình phát hiện và sửa một lỗi lệch phân phối, cho A 0,7474 và B 0,6317 trên fold giấu nhãn; hệ thống được đóng băng theo quy tắc đặt trước. Điểm test chính thức chưa có tại thời điểm nộp. Lớp implicit vẫn là điểm yếu — chủ đề của chương tiếp theo.
+\end{tomtatchuong}
