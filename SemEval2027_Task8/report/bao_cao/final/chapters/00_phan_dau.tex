@@ -1,0 +1,56 @@
+% ---------------------------------------------------------------- Nhận xét của giảng viên
+\chapter*{Nhận xét của giảng viên}
+\addcontentsline{toc}{chapter}{Nhận xét của giảng viên}
+\markboth{Nhận xét của giảng viên}{}
+\vspace{4pt}
+\foreach \i in {1,...,18}{\noindent\makebox[\linewidth]{\dotfill}\par\vspace{6pt}}
+\vspace{1cm}
+\hfill\begin{tabular}{c}
+TP. Hồ Chí Minh, ngày \ldots\ tháng \ldots\ năm 2027\\
+\textbf{Giảng viên}\\[2cm]
+TS. Nguyễn Trọng Chỉnh
+\end{tabular}
+
+% ---------------------------------------------------------------- Lời cảm ơn
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+\markboth{Lời cảm ơn}{}
+
+Nhóm xin bày tỏ lòng biết ơn sâu sắc đến TS. Nguyễn Trọng Chỉnh, giảng viên học phần Xử lý ngôn ngữ tự nhiên (lớp CS221.R12), Khoa Khoa học Máy tính, Trường Đại học Công nghệ Thông tin – ĐHQG-HCM. Những kiến thức về biểu diễn văn bản, mô hình ngôn ngữ và đánh giá hệ thống được thầy truyền đạt trong học phần là nền tảng để nhóm thực hiện đồ án này.
+
+Nhóm xin chân thành cảm ơn ban tổ chức SemEval-2027 Task~8 (StereoQueerEval) đã xây dựng và chia sẻ bộ dữ liệu cùng tài liệu hướng dẫn chi tiết. Nhóm cũng cảm ơn cộng đồng phát triển mã nguồn mở (Hugging Face Transformers, PyTorch, scikit-learn, Ollama) và nền tảng Kaggle đã cung cấp công cụ cùng tài nguyên GPU miễn phí, giúp nhóm có thể huấn luyện mô hình và diễn tập toàn bộ quy trình.
+
+Đề tài liên quan đến một chủ đề nhạy cảm là ngôn từ kỳ thị và thù ghét nhắm vào cộng đồng LGBTQIA+. Nhóm thực hiện đồ án với mong muốn đóng góp một phần nhỏ vào việc xây dựng các công cụ kiểm duyệt nội dung công bằng và có trách nhiệm hơn. Mặc dù nhóm đã cố gắng kiểm chứng các số liệu và lập luận, báo cáo khó tránh khỏi thiếu sót; nhóm rất mong nhận được ý kiến đóng góp của thầy.
+
+\vspace{0.8cm}
+\hfill\begin{tabular}{c}
+TP. Hồ Chí Minh, tháng 01 năm 2027\\
+\textbf{Nhóm thực hiện}\\[4pt]
+Đào Xuân Minh Trí — Hoàng Minh Triết — Phan Minh Trí
+\end{tabular}
+
+% ---------------------------------------------------------------- Tóm tắt
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+\markboth{Tóm tắt}{}
+
+Đồ án xây dựng hệ thống cho SemEval-2027 Task~8 (StereoQueerEval) trên dữ liệu tiếng Anh, gồm \textbf{Subtask A} (xác định bình luận YouTube có chứa khuôn mẫu về cộng đồng LGBTQIA+ hay không) và \textbf{Subtask B} (phân loại thành không thù ghét, thù ghét ngầm và thù ghét trực tiếp). Trên tập dữ liệu gồm 2.989 bình luận từ 243 video, các hệ thống được đánh giá bằng macro-F1 với kiểm định chéo 5 fold \emph{chia theo video}, nhằm mô phỏng điều kiện tập test gồm các video chưa xuất hiện trong dữ liệu huấn luyện. Nhóm so sánh các phương pháp TF-IDF kết hợp hồi quy logistic, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, học đa nhiệm A/B, các cách đưa ngữ cảnh video vào mô hình và Qwen2.5-7B-Instruct ở chế độ zero-shot/few-shot. Sau khi khắc phục lỗi NaN do checkpoint được lưu ở dạng fp16, DeBERTa-v3 là mô hình đơn tốt nhất (A 0,7404; B 0,6041). Hệ thống cuối sử dụng stacking bằng hồi quy logistic trên 10 mô hình cho Subtask A (0,7587 ± 0,0073) và trung bình xác suất của 3 mô hình kèm hiệu chỉnh độ lệch (bias) cho Subtask B (0,6159 ± 0,0170). Ngữ cảnh video chưa đem lại cải thiện ổn định, và Qwen2.5 ở chế độ few-shot cho kết quả thấp hơn rõ rệt so với các mô hình được tinh chỉnh (fine-tune). Diễn tập toàn quy trình trên một fold giấu nhãn đạt 0,7474 cho Subtask A và 0,6317 cho Subtask B. Lớp thù ghét ngầm vẫn là lớp khó nhất (F1 khoảng 0,44–0,51). Mọi quyết định lựa chọn mô hình tuân theo các quy tắc được xác định trước, và hệ thống đã được đóng băng trước vòng test chính thức.
+
+\textbf{Từ khoá:} phát hiện ngôn từ thù ghét, khuôn mẫu, LGBTQIA+, SemEval-2027, DeBERTa-v3, stacking, macro-F1.
+
+\vspace{0.6cm}
+\begin{otherlanguage}{english}
+{\large\bfseries\color{xanh} Abstract\par}
+\vspace{4pt}
+This report presents our system for SemEval-2027 Task~8 (StereoQueerEval), English track, covering Subtask A (binary stereotype detection) and Subtask B (three-way classification into non-hateful, implicitly hateful and explicitly hateful comments). The training data consist of 2,989 YouTube comments from 243 videos. All systems are evaluated by macro-F1 under 5-fold cross-validation grouped by video, which simulates the official test condition of unseen videos. We compare a TF-IDF baseline with logistic regression, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, A/B multi-task learning, several strategies for incorporating video context, and zero-/few-shot prompting of Qwen2.5-7B-Instruct. After resolving a NaN issue caused by a checkpoint stored in fp16, DeBERTa-v3 becomes the best single model (A 0.7404; B 0.6041). The final system stacks 10 models with a logistic-regression meta-learner for Subtask A (0.7587 ± 0.0073) and averages the probabilities of three models with a tuned class bias for Subtask B (0.6159 ± 0.0170). Video context yields no consistent improvement, and few-shot Qwen2.5 lags clearly behind the fine-tuned encoders. A full-pipeline rehearsal on a held-out fold yields 0.7474 for Subtask A and 0.6317 for Subtask B. Implicit hate remains the most difficult class (F1 $\approx$ 0.44–0.51). All model-selection decisions follow rules specified in advance, and the system was frozen before the official test phase.
+
+\textbf{Keywords:} hate speech detection, stereotypes, LGBTQIA+, SemEval-2027, DeBERTa-v3, stacking, macro-F1.
+\end{otherlanguage}
+
+\vspace{0.6cm}
+\textbf{Lưu ý về số liệu.} Mọi điểm số trong báo cáo là \textbf{điểm phát triển}, tức điểm của dự đoán ngoài fold (out-of-fold) trong kiểm định chéo 5 fold theo video trên tập huấn luyện, hoặc \textbf{điểm diễn tập} trên một fold giấu nhãn. Đây \emph{không phải} điểm test chính thức: ban tổ chức phát hành tập test ngày 10/01/2027 và vòng đánh giá kéo dài đến ngày 31/01/2027, trong khi hạn nộp báo cáo học phần là ngày 23/01/2027, nên điểm test chính thức chưa có tại thời điểm nộp báo cáo.
+
+\vspace{0.3cm}
+\begin{canhbao}
+\small\textbf{Cảnh báo nội dung.} Báo cáo có trích dẫn một số bình luận mang nội dung kỳ thị, xúc phạm và thù ghét nhắm vào người LGBTQIA+, chỉ nhằm mục đích phân tích ngôn ngữ. Nội dung trích dẫn không phản ánh quan điểm của nhóm. Các từ miệt thị (slur) được che một phần (ví dụ \emph{f*g}, \emph{tr*nny}); xem thêm mục~\ref{sec:daoduc}.
+\end{canhbao}

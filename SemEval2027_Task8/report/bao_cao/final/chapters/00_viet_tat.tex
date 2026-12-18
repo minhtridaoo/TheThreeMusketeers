@@ -1,0 +1,31 @@
+% ---------------------------------------------------------------- Thuật ngữ và viết tắt
+\chapter*{Thuật ngữ và từ viết tắt}
+\addcontentsline{toc}{chapter}{Thuật ngữ và từ viết tắt}
+\markboth{Thuật ngữ và từ viết tắt}{}
+
+\begin{longtable}{@{}>{\raggedright\bfseries\arraybackslash}p{3.4cm}p{11.6cm}@{}}
+\toprule
+\normalfont\textbf{Thuật ngữ} & \textbf{Giải thích} \\
+\midrule
+\endhead
+Khuôn mẫu (stereotype) & Niềm tin khái quát, đơn giản hoá hoặc cố định về một nhóm người; là đối tượng nhận diện của Subtask A. \\
+\code{no} & Nhãn Subtask B: bình luận trung lập, ủng hộ hoặc không mang tính thù ghét. \\
+\code{yes\_implicit} & Nhãn Subtask B: thù ghét ngầm, thể hiện gián tiếp qua hàm ý, mã hoá hoặc khuôn mẫu miệt thị. \\
+\code{yes\_explicit} & Nhãn Subtask B: thù ghét trực tiếp, gồm lời miệt thị và xúc phạm công khai. \\
+Macro-F1 & Trung bình cộng điểm F1 của các lớp, trong đó mỗi lớp có trọng số như nhau; là thước đo chính thức của task. \\
+CV & Cross-validation, kiểm định chéo; trong đồ án là kiểm định chéo 5 fold chia theo video. \\
+OOF & Out-of-fold, dự đoán ngoài fold: dự đoán cho mỗi mẫu được sinh bởi mô hình \emph{không} sử dụng mẫu đó khi huấn luyện. \\
+Cross-fitting & Kỹ thuật ước lượng các tham số quyết định (lựa chọn mô hình, độ lệch theo lớp, mô hình tầng hai) trên 4 fold và đánh giá trên fold còn lại, lặp lại cho cả 5 fold. \\
+Hiệu chỉnh độ lệch (bias) & Cộng một vector độ lệch vào log-xác suất của từng lớp trước khi lấy argmax, nhằm dịch chuyển ngưỡng quyết định. \\
+Ensemble & Kết hợp nhiều mô hình, ví dụ bằng trung bình xác suất, chọn tham lam hoặc stacking. \\
+Stacking & Kỹ thuật dùng một mô hình tầng hai (meta-learner), trong đồ án là hồi quy logistic, để học cách kết hợp xác suất của các mô hình nền. \\
+MT, MT-cw & Multi-task, học đa nhiệm: một bộ mã hoá (encoder) dùng chung với hai đầu phân loại cho Subtask A và B; ``cw'' chỉ biến thể có trọng số lớp (class weight) trong hàm mất mát. \\
+TF-IDF + LR & Đặc trưng TF-IDF (theo từ và theo ký tự) kết hợp với hồi quy logistic (logistic regression). \\
+C0–C3 & Bốn cách xây dựng đầu vào cho RoBERTa: chỉ bình luận; cặp (bình luận, tiêu đề); cặp (bình luận, tiêu đề + mô tả); ghép nối trực tiếp toàn bộ văn bản. \\
+Diễn tập toàn quy trình & Chạy lại toàn bộ quy trình suy luận như khi có tập test, trong đó fold 0 được coi là tập test giấu nhãn. \\
+Đóng băng (freeze) & Cố định cấu hình hệ thống, không thay đổi thêm trước khi nhận tập test chính thức. \\
+NFKC & Normalization Form KC: dạng chuẩn hoá Unicode theo phân rã tương thích rồi hợp thành. \\
+fp16 / bf16 / fp32 & Các định dạng số thực dấu phẩy động: 16 bit (half precision), 16 bit bfloat và 32 bit (single precision). \\
+LLM & Large Language Model, mô hình ngôn ngữ lớn; trong đồ án là Qwen2.5-7B-Instruct. \\
+\bottomrule
+\end{longtable}
