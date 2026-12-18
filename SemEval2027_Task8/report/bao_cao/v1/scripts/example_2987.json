@@ -1,0 +1,252 @@
+{
+ "id": "training_EN_2987",
+ "A": {
+  "deberta_p7_comment": {
+   "p_yes": 0.9871788024902344,
+   "logit": 4.3437513239364405,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "mt_twhate_comment": {
+   "p_yes": 0.43962702,
+   "logit": -0.24267591213140502,
+   "pred": "no",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "mtcw_twhate_comment": {
+   "p_yes": 0.4884664,
+   "logit": -0.04614258525222568,
+   "pred": "no",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "roberta_comment": {
+   "p_yes": 0.36455134,
+   "logit": -0.5556639085736945,
+   "pred": "no",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "roberta_pair_title": {
+   "p_yes": 0.94122344,
+   "logit": 2.7734374249495213,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "roberta_pair_title_desc": {
+   "p_yes": 0.98549646,
+   "logit": 4.218752776940341,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "roberta_concat_tdc": {
+   "p_yes": 0.883236,
+   "logit": 2.0234376318549434,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "twhate_comment": {
+   "p_yes": 0.020332353,
+   "logit": -3.8750000172026526,
+   "pred": "no",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "tfidf_comment": {
+   "p_yes": 0.6459625747521417,
+   "logit": 0.6013389396993122,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "tfidf_comment_title": {
+   "p_yes": 0.5998041814492338,
+   "logit": 0.40464926400030354,
+   "pred": "yes",
+   "fold": 3,
+   "gold": "yes"
+  },
+  "STACK": {
+   "p_yes": 0.7759843896410121,
+   "pred": "yes"
+  },
+  "mean10_p_yes": 0.635587857169161
+ },
+ "B": {
+  "tfidf_comment": {
+   "p": [
+    0.2400824867884735,
+    0.3700792425754319,
+    0.3898382706360945
+   ],
+   "pred": "yes_explicit",
+   "gold": "yes_implicit"
+  },
+  "roberta_comment": {
+   "p": [
+    0.9190188,
+    0.06976843,
+    0.011212806
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "twhate_comment": {
+   "p": [
+    0.5970111,
+    0.39152944,
+    0.011459405
+   ],
+   "pred": "no",
+   "gold": "yes_implicit"
+  },
+  "deberta_p7_comment": {
+   "p": [
+    0.2973375916481018,
+    0.6806125044822693,
+    0.0220498479902744
+   ],
+   "pred": "yes_implicit",
+   "gold": "yes_implicit"
+  },
+  "mt_twhate_comment": {
+   "p": [
+    0.47613227,
+    0.47799578,
+    0.045871865
+   ],
+   "pred": "yes_implicit",
+   "gold": "yes_implicit"
+  },
+  "mtcw_twhate_comment": {
+   "p": [
+    0.38135424,
+    0.5792287,
+    0.03941701
+   ],
+   "pred": "yes_implicit",
+   "gold": "yes_implicit"
+  },
+  "mean_top3": [
+   0.38494139170848873,
+   0.5792790316848924,
+   0.035779576606618964
+  ],
+  "fold_decision": [
+   {
+    "strategy": "top-3 mean + bias",
+    "score_fold": 3,
+    "fit_folds": [
+     0,
+     1,
+     2,
+     4
+    ],
+    "n_fit": 2392,
+    "n_score": 597,
+    "components": {
+     "deberta_p7_comment": 1.0,
+     "mt_twhate_comment": 1.0,
+     "mtcw_twhate_comment": 1.0
+    },
+    "bias": [
+     0.0,
+     0.1,
+     0.7
+    ]
+   }
+  ],
+  "logp": [
+   -0.9546641856110138,
+   -0.5459709974868447,
+   -3.3303780342130818
+  ],
+  "logp_plus_bias": [
+   -0.9546641856110138,
+   -0.44597099748684477,
+   -2.6303780342130816
+  ],
+  "after_bias": [
+   0.3508413811272124,
+   0.5834900526367918,
+   0.06566856623599591
+  ],
+  "SELECTED": {
+   "p": [
+    0.3508413811272124,
+    0.5834900526367918,
+    0.0656685662359958
+   ],
+   "pred": "yes_implicit"
+  }
+ },
+ "comment": "Yeah.. super fair to all those REAL women.",
+ "title": "Argentina’s transgender soccer star",
+ "desc_head": "Meet Mara Gomez, Argentina’s first transgender professional soccer player #MyPRIDE #PrideMonth\n\nSubscribe: [URL]\n\n[CHANNEL] brings you the latest business, finance and breaking news video from around the globe.  Our reputation for accuracy and impartiality is unparalleled.\n\nGet the latest news on: [",
+ "tok_roberta-base": [
+  "<s>",
+  "Yeah",
+  "..",
+  "Ġsuper",
+  "Ġfair",
+  "Ġto",
+  "Ġall",
+  "Ġthose",
+  "ĠREAL",
+  "Ġwomen",
+  ".",
+  "</s>"
+ ],
+ "tok_microsoft/deberta-v3-base": [
+  "[CLS]",
+  "▁Yeah",
+  ".",
+  ".",
+  "▁super",
+  "▁fair",
+  "▁to",
+  "▁all",
+  "▁those",
+  "▁REAL",
+  "▁women",
+  ".",
+  "[SEP]"
+ ],
+ "word_ngrams": [
+  "yeah",
+  "super",
+  "fair",
+  "to",
+  "all",
+  "those",
+  "real",
+  "women",
+  "yeah super",
+  "super fair",
+  "fair to",
+  "to all",
+  "all those",
+  "those real",
+  "real women"
+ ],
+ "char_ngrams_count": 158,
+ "char_ngrams_head": [
+  "ye",
+  "ea",
+  "ah",
+  "h.",
+  "..",
+  ". ",
+  " s",
+  "su",
+  "up",
+  "pe",
+  "er",
+  "r "
+ ]
+}

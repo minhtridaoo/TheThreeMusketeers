@@ -1,0 +1,42 @@
+% Trang bìa theo mẫu UIT (ĐHQG-HCM / Trường ĐH CNTT / Khoa KHMT)
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tcolorbox}[enhanced,colback=white,colframe=xanh,boxrule=1.6pt,arc=0pt,
+  height=\dimexpr\textheight-2pt\relax,valign=top,left=14pt,right=14pt,top=16pt,bottom=12pt,
+  borderline={0.5pt}{3pt}{xanh}]
+\begin{center}
+{\large\bfseries ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\[3pt]
+{\large\bfseries TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN}\\[3pt]
+{\large\bfseries KHOA KHOA HỌC MÁY TÍNH}\\[4pt]
+\rule{0.35\linewidth}{0.8pt}\\[18pt]
+
+% Logo: đặt tệp figures/logo_uit.png nếu có; nếu không, để trống.
+\IfFileExists{figures/logo_uit.png}{\includegraphics[width=3.6cm]{logo_uit.png}}{%
+  \fbox{\parbox[c][2.6cm][c]{3.6cm}{\centering\small\color{xam}[CẦN BỔ SUNG:\\ logo UIT]}}}\\[22pt]
+
+{\Large\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[6pt]
+{\large MÔN: XỬ LÝ NGÔN NGỮ TỰ NHIÊN}\\[26pt]
+
+{\color{xanh}\Large\bfseries PHÁT HIỆN KHUÔN MẪU VÀ NGÔN TỪ\\[5pt]
+THÙ GHÉT NHẮM VÀO CỘNG ĐỒNG LGBTQIA+\\[5pt]
+TRONG BÌNH LUẬN YOUTUBE}\\[12pt]
+{\large SemEval-2027 Task 8 (StereoQueerEval) — Subtask A và B, tiếng Anh}\\[34pt]
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l@{}}
+\textbf{Mã lớp:} & CS221.[CẦN BỔ SUNG: mã lớp] \\
+\textbf{Giảng viên hướng dẫn:} & [CẦN BỔ SUNG: tên giảng viên] \\[6pt]
+\textbf{Sinh viên thực hiện:} & \\
+\quad Hoàng Minh Triết & 24521847 \\
+\quad Phan Minh Trí & 24521843 \\
+\end{tabular}
+\end{center}
+
+\vfill
+\begin{center}
+{\large TP. Hồ Chí Minh, tháng 01 năm 2027}
+\end{center}
+\end{tcolorbox}
+\end{titlepage}

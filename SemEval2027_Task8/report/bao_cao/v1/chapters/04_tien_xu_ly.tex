@@ -1,0 +1,44 @@
+\chapter{Tiền xử lý dữ liệu}\label{chap:tienxuly}
+
+\section{Nguyên tắc}
+Pipeline tiền xử lý được giữ ở mức tối thiểu. Văn bản được đưa vào mô hình gần như nguyên dạng: không chuyển chữ thường đối với Transformer, không xoá emoji, dấu câu hay ký tự lặp. Phân tích tay cho thấy các yếu tố bề mặt này có thể mang tín hiệu nhãn — viết hoa nhấn mạnh (\cmt{REAL women}), dấu ngoặc kép quanh từ chỉ giới (\cmt{ugly "woman!"}), emoji cười trước tin một người bị sát hại — nên việc “làm sạch” mạnh có nguy cơ xoá chính các tín hiệu đó. Tokenizer của các mô hình tiền huấn luyện vốn đã xử lý được văn bản mạng xã hội thô.
+
+\section{Các bước trong pipeline}
+
+\subsection{Đọc dữ liệu và gắn fold}
+Tệp TSV được đọc với mọi cột ở dạng chuỗi và không tự chuyển ô rỗng thành giá trị thiếu (tránh lỗi khi tệp từng bị phần mềm bảng tính sửa). Mỗi mẫu được gắn \lb{video_id} và \lb{fold} từ tệp chia fold \tep{data/splits/folds_en.csv}. Ba điều kiện được kiểm tra ngay khi nạp: đủ 2.989 dòng, mọi dòng có fold, và mỗi video chỉ thuộc một fold. Nhãn được ánh xạ sang chỉ số theo thứ tự cố định: A = [\lb{no}, \lb{yes}], B = [\lb{no}, \lb{yes_implicit}, \lb{yes_explicit}].
+
+\subsection{Dựng input theo bốn biến thể ngữ cảnh}\label{sec:input}
+Để kiểm tra vai trò của ngữ cảnh video, nhóm dựng bốn kiểu input (Bảng~\ref{tab:input}). Với cặp câu, tokenizer RoBERTa tự chèn token ngăn cách \lb{</s></s>} giữa hai phần.
+
+\begin{table}[H]
+\centering\small
+\caption{Bốn kiểu input và tỷ lệ bình luận bị cắt cụt (tokenizer roberta-base, đo đúng input mô hình nhận).}\label{tab:input}
+\begin{tabularx}{\linewidth}{@{}lXrr@{}}
+\toprule
+Mã & Cách dựng input & max\_length & Bình luận bị cắt \\
+\midrule
+C0 & chỉ bình luận & 128 & 4,5\% \\
+C1 & cặp câu (bình luận, tiêu đề) & 128 & 5,9\% \\
+C2 & cặp câu (bình luận, tiêu đề \lb{" | "} mô tả) & 256 & 2,7\% \\
+C3 & ghép thẳng “tiêu đề. mô tả. bình luận” thành một chuỗi & 256 & 13,6\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ở C3, bình luận nằm cuối chuỗi nên bị cắt nhiều nhất: 13,6\% bình luận bị cắt, trong đó 8,2\% mất hẳn; tỷ lệ token bình luận được giữ lại là 82,3\%, so với 90,6\% ở C0. Với cặp câu (C1, C2), chiến lược cắt \lb{longest_first} cắt phần dài hơn trước — thường là mô tả; cộng với max\_length 256, C2 cắt bình luận ít hơn cả C0.
+
+\subsection{Chuẩn hoá Unicode NFKC (chỉ cho DeBERTa-v3)}
+Tokenizer nhanh của DeBERTa-v3 trong phiên bản thư viện đang dùng thiếu bước chuẩn hoá NFKC, nên sinh token \lb{[UNK]} ở 146/2.989 bình luận. Nhóm thêm chuẩn hoá NFKC trước khi tokenize cho DeBERTa-v3; sau chuẩn hoá còn 103 bình luận có \lb{[UNK]}. RoBERTa và Twitter-RoBERTa dùng BPE mức byte nên không cần bước này.
+
+\subsection{Tokenize, cắt và đệm}
+Mỗi input được tokenize bằng tokenizer của chính mô hình, cắt về \lb{max_length} (128 hoặc 256) và đệm theo từng batch. Kết quả là ma trận \lb{input_ids} và \lb{attention_mask} đưa vào encoder (mục~\ref{sec:roberta}).
+
+\subsection{Tiền xử lý cho TF-IDF}
+Baseline TF-IDF dùng bộ trích đặc trưng mặc định của scikit-learn \citep{pedregosa2011scikit}: chuyển chữ thường, tách từ bằng biểu thức chính quy (token gồm ít nhất hai ký tự chữ–số), kết hợp n-gram ký tự 2--5 để bắt lỗi chính tả, emoji và dạng viết lệch. Chỉ giữ đặc trưng xuất hiện ở ít nhất hai văn bản huấn luyện (\lb{min_df = 2}).
+
+\subsection{Input cho LLM}
+Qwen2.5-7B-Instruct nhận cả tiêu đề, mô tả và bình luận trong một prompt, và được yêu cầu trả về JSON chứa nhãn (mục~\ref{sec:qwen}). Do đó Qwen nhận nhiều ngữ cảnh hơn các mô hình có giám sát chỉ đọc bình luận; điểm này cần lưu ý khi so sánh (mục~\ref{sec:kq-qwen}).
+
+\section{Kiểm chứng pipeline}
+Tỷ lệ cắt cụt ở Bảng~\ref{tab:input} được tính lại bằng đúng hàm dựng input và đúng cách cắt mà mô hình dùng khi huấn luyện, và khớp tuyệt đối với số liệu ghi nhận trong notebook thí nghiệm. Ví dụ token hoá thực tế của một bình luận được trình bày trong mục~\ref{sec:e2e}.

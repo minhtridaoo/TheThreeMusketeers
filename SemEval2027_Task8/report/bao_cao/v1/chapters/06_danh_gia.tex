@@ -1,0 +1,74 @@
+\chapter{Thiết lập thí nghiệm và độ đo đánh giá}\label{chap:danhgia}
+
+\section{Độ đo}\label{sec:dodo}
+
+Với mỗi lớp $k$, gọi $TP_k$, $FP_k$, $FN_k$ lần lượt là số mẫu dự đoán đúng là $k$, dự đoán nhầm thành $k$ và bỏ sót lớp $k$. Các độ đo theo lớp:
+\[
+\mathrm{Precision}_k = \frac{TP_k}{TP_k + FP_k}, \qquad
+\mathrm{Recall}_k = \frac{TP_k}{TP_k + FN_k}, \qquad
+F1_k = \frac{2\,\mathrm{Precision}_k\,\mathrm{Recall}_k}{\mathrm{Precision}_k + \mathrm{Recall}_k}.
+\]
+Thước đo chính thức của nhiệm vụ là \textbf{macro-F1}, trung bình không trọng số của F1 trên $K$ lớp (công thức~\eqref{eq:macro}):
+\begin{align}
+\text{macro-F1} &= \frac{1}{K}\sum_{k=1}^{K} F1_k, \label{eq:macro}\\
+\text{macro-F1}_A &= \tfrac{1}{2}\bigl(F1_{\text{no}} + F1_{\text{yes}}\bigr), \notag\\
+\text{macro-F1}_B &= \tfrac{1}{3}\bigl(F1_{\text{no}} + F1_{\text{implicit}} + F1_{\text{explicit}}\bigr). \notag
+\end{align}
+Vì mỗi lớp đóng góp như nhau, macro-F1 phạt mạnh mô hình bỏ qua một lớp: baseline luôn đoán lớp đa số đạt F1 \lb{no} cao (0,7150 ở A) nhưng macro-F1 chỉ 0,3575. Do đó đồ án không chọn mô hình theo accuracy, và luôn báo cáo kèm F1 từng lớp — đặc biệt F1 implicit — cùng ma trận nhầm lẫn khi phân tích lỗi.
+
+\section{Cách báo cáo kết quả}
+\begin{itemize}
+  \item Mô hình có giám sát được báo cáo bằng \textbf{trung bình $\pm$ độ lệch chuẩn của macro-F1 trên 5 fold theo video} (độ lệch chuẩn tổng thể, ddof = 0); F1 từng lớp cũng là trung bình trên 5 fold, còn ma trận nhầm lẫn gộp toàn bộ OOF.
+  \item Qwen chỉ được chấm trên fold 0 (599 mẫu), nên không có độ lệch chuẩn và được trình bày trong bảng riêng.
+  \item Mọi kết quả dùng seed 42. Số liệu được làm tròn 4 chữ số từ các tệp kết quả.
+  \item “Thắng $x$/5” là số fold mà một cấu hình hơn cấu hình đối chứng; con số này chỉ có tính mô tả, không phải kiểm định ý nghĩa thống kê.
+\end{itemize}
+
+\section{Vì sao chia fold theo video}\label{sec:theovideo}
+
+Bình luận cùng video có chung tiêu đề, mô tả và chủ đề. Nếu chia ngẫu nhiên, mô hình có thể học thuộc đặc điểm của video thay vì nội dung bình luận. EDA cho hai bằng chứng:
+\begin{enumerate}
+  \item \textbf{Nhãn phụ thuộc vào video:} dùng tỷ lệ nhãn của các bình luận khác cùng video (leave-one-out) đạt macro-F1 A 0,615 và B 0,485, cao hơn nhiều baseline đa số (A 0,357; B 0,213).
+  \item \textbf{Chia ngẫu nhiên làm điểm cao giả tạo:} với TF-IDF + hồi quy logistic chỉ dùng tiêu đề và mô tả (không có bình luận), chia ngẫu nhiên cho điểm cao hơn chia theo video 0,057 ở A và 0,043 ở B (Bảng~\ref{tab:rori}).
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Kiểm tra rò rỉ: macro-F1 của TF-IDF + LR khi chia theo video và khi chia ngẫu nhiên.}\label{tab:rori}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Cấu hình & Theo video & Ngẫu nhiên & Chênh lệch \\
+\midrule
+A, chỉ bình luận & 0,686 & 0,701 & 0,015 \\
+A, tiêu đề + mô tả + bình luận & 0,639 & 0,639 & 0,001 \\
+A, chỉ tiêu đề + mô tả & 0,530 & 0,587 & 0,057 \\
+B, chỉ bình luận & 0,510 & 0,521 & 0,012 \\
+B, tiêu đề + mô tả + bình luận & 0,455 & 0,480 & 0,025 \\
+B, chỉ tiêu đề + mô tả & 0,397 & 0,440 & 0,043 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hướng dẫn của BTC cũng nêu tập test lấy từ các video khác tập huấn luyện; chia theo video mô phỏng đúng điều kiện này.
+
+\section{Kiểm tra tính hợp lệ của OOF}\label{sec:oof}
+Mỗi tệp OOF phải đủ ID, khớp nhãn vàng, fold và video với tệp chia; không thiếu, không trùng. Xác suất phải hữu hạn, nằm trong $[0, 1]$, tổng mỗi hàng xấp xỉ 1, và nhãn dự đoán phải khớp argmax. Các thành phần ensemble phải cùng thứ tự ID. Bước kiểm tra này đã chặn hai bộ OOF DeBERTa bị NaN (mục~\ref{sec:deberta}) trước khi chúng đi vào tầng quyết định.
+
+\section{Cross-fitting tầng quyết định và giới hạn}\label{sec:crossfit}
+Việc chọn thành phần ensemble, trọng số, bias và stacker được làm theo kiểu \emph{cross-fitting}: với mỗi fold $k$, mọi tham số quyết định được fit trên OOF của 4 fold còn lại, rồi chấm trên fold $k$; điểm báo cáo là trung bình trên 5 fold.
+
+\begin{ghichu}
+\textbf{Giới hạn.} Cách làm này \emph{không phải} nested CV độc lập cho toàn pipeline: mô hình nền tạo OOF cho các fold khác có thể đã học từ dữ liệu của fold đang chấm, và bản thân chiến lược cuối cũng được chọn bằng chính điểm này. Đánh giá nghiêm ngặt cần một outer split, với inner OOF được tạo lại chỉ từ outer-train. Vì vậy, mọi điểm CV/OOF trong báo cáo là \textbf{điểm phát triển}, không phải điểm test. Độ lệch chuẩn giữa các fold (khoảng 0,010--0,026) xấp xỉ mức cải thiện của nhiều thay đổi nhỏ; với một seed, khó tách một cải thiện 0,005 khỏi nhiễu.
+\end{ghichu}
+
+\section{Quy tắc chấp nhận một cải tiến (đặt trước)}\label{sec:quytac}
+Để hạn chế việc “chọn trúng may” khi so sánh nhiều cấu hình, các quy tắc sau được đặt \emph{trước} khi xem kết quả tương ứng:
+\begin{itemize}
+  \item Một chiến lược ensemble chỉ được chọn nếu hơn phương án mô hình đơn tốt nhất (có hoặc không bias) ít nhất \textbf{0,005 macro-F1}.
+  \item Stacking phải hơn cấu hình hiện hành $\ge$ 0,005 \textbf{và} thắng \textbf{5/5 fold} (điều kiện chặt hơn, đặt ngày 26/10/2026).
+  \item Mỗi lần chỉ đo một thay đổi; không dùng điểm chạy thử pipeline để chọn mô hình.
+  \item Quy tắc giữ/đổi cấu hình sau diễn tập được đặt trước khi chạy diễn tập lần hai (mục~\ref{sec:dientap2}).
+\end{itemize}
+
+\section{Môi trường thí nghiệm}
+Các bước huấn luyện và diễn tập chạy trên GPU Tesla T4 của Kaggle; phần chọn hệ thống (ensemble, bias, stacking) chỉ cần CPU và chạy trên máy cá nhân; chẩn đoán DeBERTa chạy trên GPU RTX A2000. Chi tiết phiên bản thư viện và lệnh tái lập ở Phụ lục~\ref{app:taolap}.

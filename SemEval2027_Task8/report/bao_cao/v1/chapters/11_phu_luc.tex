@@ -1,0 +1,93 @@
+\chapter{Thông tin tái lập}\label{app:taolap}
+
+\section{Môi trường}
+\begin{table}[H]
+\centering\small
+\caption{Môi trường chạy thí nghiệm.}\label{tab:moitruong}
+\begin{tabularx}{\linewidth}{@{}p{4.6cm}X@{}}
+\toprule
+Nơi chạy & Cấu hình \\
+\midrule
+Kaggle (huấn luyện, kiểm chứng lưu/nạp, DeBERTa-v3, diễn tập 1) & Tesla T4; Python 3.13.15; PyTorch 2.11.0+cu128; Transformers 5.16.1; scikit-learn 1.6.1; CUDA 12.8 \\
+Kaggle (diễn tập 2, 04/12/2026) & Tesla T4; Python 3.13.16; PyTorch 2.11.0+cu130; Transformers 5.20.2 \\
+Máy cá nhân (CPU: chọn hệ thống, stacking, kiểm thử; GPU: chẩn đoán DeBERTa) & Python 3.14.4; PyTorch 2.11 cu128; Transformers 5.14.1; GPU RTX A2000 \\
+Qwen & Ollama 0.40.3; \lb{qwen2.5:7b-instruct-q4_K_M}; \lb{num_ctx} 4096; Python 3.13.15 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Các bước nặng (huấn luyện, diễn tập) chạy trên GPU T4 của Kaggle; phần chọn hệ thống chỉ cần CPU. Không cài hoặc hạ cấp thư viện trong notebook.
+
+\section{Cấu trúc và lệnh chính}
+Mọi đường dẫn tính từ thư mục dự án \tep{SemEval2027_Task8/}.
+\begin{itemize}
+  \item Tệp chia fold chuẩn: \tep{data/splits/folds_en.csv} (2.989 mẫu, 243 video, seed 48).
+  \item Mã nguồn: \tep{src/sqe/} — đọc dữ liệu và dựng input (\tep{data.py}), baseline cổ điển (\tep{classical.py}), huấn luyện Transformer (\tep{train.py}), kiểm tra OOF (\tep{validation.py}), bias và ensemble (\tep{decision.py}, \tep{selection.py}), stacking (\tep{stacking.py}), suy luận test (\tep{testtime.py}).
+  \item Notebook thí nghiệm: \tep{notebooks/}.
+  \item Chọn hệ thống (CPU, không huấn luyện): \tep{python -X utf8 scripts/run_p3_selection.py}.
+  \item Suy luận test: \tep{scripts/predict_test.py --test <tsv>}; diễn tập có chấm điểm: thêm \tep{--pseudo-test-fold K}; chạy thử: \tep{--smoke}.
+  \item Cấu hình đóng băng (kèm mã băm nguồn, thứ tự nhãn, cấu hình từng thành phần, khối \lb{freeze}): \tep{outputs/submissions/recipe.json}.
+  \item Kết quả đã kiểm chứng: \tep{outputs/results/validated_results.csv}; OOF từng mô hình: \tep{outputs/oof/}; báo cáo diễn tập: \tep{outputs/p82_rehearsal_v2/report.json}.
+  \item Kiểm tra artifact: \tep{scripts/audit_artifacts.py}.
+  \item Biểu đồ và ví dụ end-to-end trong báo cáo này: \tep{report/bao_cao/v1/scripts/ve_bieu_do.py}, \tep{example_e2e.py}.
+\end{itemize}
+
+\section{Kiểm thử}
+Bộ kiểm thử \tep{tests/} có 46 test, đều đạt sau bản sửa áp theo fold. Các nhóm kiểm thử gồm: kiểm tra OOF, ensemble từ chối NaN, chọn hệ thống không rò rỉ fold đang chấm, lưu/nạp checkpoint và quy trình suy luận test.
+
+% =====================================================================
+\chapter{Định dạng nộp bài}\label{app:nop}
+Mỗi subtask nộp một tệp. Mỗi dòng gồm \lb{StereoQueerEval_id} và nhãn, ngăn cách bằng tab; tệp không chứa văn bản gốc và phải giữ nguyên ID cùng thứ tự của tập test. Nhãn A: \lb{yes} / \lb{no}. Nhãn B: \lb{yes_explicit} / \lb{yes_implicit} / \lb{no}. Script suy luận ghi \lb{A.tsv} và \lb{B.tsv} theo đúng định dạng này (không có dòng tiêu đề).
+
+\begin{ghichu}
+Ví dụ hai dòng đầu của \lb{B.tsv} (minh hoạ định dạng, ID giả định):\\
+\texttt{test\_EN\_0001\textbackslash tyes\_implicit}\\
+\texttt{test\_EN\_0002\textbackslash tno}
+\end{ghichu}
+
+[CẦN BỔ SUNG: quy cách dòng tiêu đề, tên tệp, cách nén và giới hạn số lượt nộp trên Codabench — trang web của nhiệm vụ chưa ghi; cần xem starting kit trên Codabench trước ngày 10/01/2027.]
+
+% =====================================================================
+\chapter{Bảng phân công nhiệm vụ}\label{app:phancong}
+
+\begin{table}[H]
+\centering\small
+\caption{Phân công nhiệm vụ và mức độ đóng góp.}\label{tab:phancong}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}Xcc@{}}
+\toprule
+Sinh viên & Nhiệm vụ chi tiết & Hoàn thành & Đóng góp \\
+\midrule
+Hoàng Minh Triết (24521847) & [CẦN BỔ SUNG: nhiệm vụ cụ thể — ví dụ phân tích dữ liệu/EDA, phân tích tay 65 mẫu, phân tích lỗi, viết các chương…] \newline Thuyết trình: slide 1--8, 16, 18 (Bảng~\ref{tab:slide}). & [CẦN BỔ SUNG] & [CẦN BỔ SUNG] \\
+\midrule
+Phan Minh Trí (24521843) & [CẦN BỔ SUNG: nhiệm vụ cụ thể — ví dụ huấn luyện mô hình, ensemble/stacking, diễn tập trên Kaggle, viết các chương…] \newline Thuyết trình: slide 9--15, 17 (Bảng~\ref{tab:slide}). & [CẦN BỔ SUNG] & [CẦN BỔ SUNG] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Phân chia slide thuyết trình (dự kiến khoảng 18 slide, 15 phút; điều chỉnh khi biết thời lượng).}\label{tab:slide}
+\begin{tabular}{@{}rlp{7.2cm}l@{}}
+\toprule
+\# & Slide & Nội dung chính & Người nói \\
+\midrule
+1 & Bìa & Tên đề tài, nhóm, giảng viên, lớp & Triết \\
+2 & Bối cảnh và động lực & Thù ghét LGBTQIA+ trên YouTube; SemEval-2027 Task 8 & Triết \\
+3 & Bài toán & A: khuôn mẫu; B: no / implicit / explicit; input & Triết \\
+4 & Thách thức & Implicit gần no về bề mặt, mỉa mai, ngữ cảnh video & Triết \\
+5 & Ngữ liệu & 2.989 mẫu / 243 video; phân phối nhãn & Triết \\
+6 & Phân tích tay 65 mẫu & Ví dụ tiêu biểu theo ô A $\times$ B & Triết \\
+7 & EDA chính & Quan hệ A $\times$ B; log-odds implicit/explicit & Triết \\
+8 & Thiết lập đánh giá & 5 fold theo video, macro-F1, quy tắc đặt trước & Triết \\
+9 & Tổng quan pipeline & Hình~\ref{fig:pipeline} & Trí \\
+10 & Mô hình nền & TF-IDF, RoBERTa, Twitter-RoBERTa-hate, MT, DeBERTa-v3 & Trí \\
+11 & LLM Qwen2.5 & Zero/few-shot; vì sao không dùng làm chính & Trí \\
+12 & Ensemble và stacking & Greedy/top-3 + bias; stacking A & Trí \\
+13 & Ví dụ end-to-end & Một bình luận qua các mô hình (mục~\ref{sec:e2e}) & Trí \\
+14 & Kết quả & Biểu đồ macro-F1; hệ thống cuối & Trí \\
+15 & Ngữ cảnh và ablation & Ngữ cảnh chưa giúp ổn định & Trí \\
+16 & Phân tích lỗi & Ma trận nhầm lẫn B; ví dụ lỗi & Triết \\
+17 & Diễn tập và nộp Codabench & Fold giấu nhãn; quy tắc đóng băng; trạng thái nộp test & Trí \\
+18 & Kết luận & Hạn chế, hướng phát triển, hỏi đáp & Triết \\
+\bottomrule
+\end{tabular}
+\end{table}
