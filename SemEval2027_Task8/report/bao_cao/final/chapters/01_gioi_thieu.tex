@@ -1,0 +1,77 @@
+% =====================================================================
+\chapter{Giới thiệu}\label{chap:gioithieu}
+% =====================================================================
+
+Chương này trình bày bối cảnh và động lực của bài toán nhận diện khuôn mẫu và ngôn từ thù ghét nhắm vào cộng đồng LGBTQIA+, giới thiệu SemEval-2027 Task~8, đồng thời xác định mục tiêu, phạm vi và các đóng góp của đồ án trong khuôn khổ học phần.
+
+\section{Bối cảnh}
+
+Các nền tảng chia sẻ video như YouTube tiếp nhận một khối lượng bình luận rất lớn. Bên cạnh các trao đổi thông thường, một phần bình luận chứa định kiến và lời lẽ thù ghét nhắm vào các nhóm thiểu số, trong đó có cộng đồng LGBTQIA+ (đồng tính nữ, đồng tính nam, song tính, chuyển giới, queer, liên giới tính, vô tính và các bản dạng khác). Kiểm duyệt thủ công không đáp ứng được khối lượng này, do đó các công cụ phát hiện tự động là cần thiết. Tuy nhiên, một công cụ như vậy chỉ hữu ích khi phân biệt được \emph{lời thù ghét} với \emph{lời bàn luận}, \emph{lời phản bác định kiến} hay \emph{lời ủng hộ}; một bộ lọc dựa trên từ khoá dễ chặn nhầm chính tiếng nói của cộng đồng bị nhắm tới.
+
+\textbf{StereoQueerEval} là task số 8 của SemEval-2027 \citep{sqe2026}. Mỗi mẫu dữ liệu là một bộ ba gồm tiêu đề (title) video, mô tả (description) video và một bình luận (comment); nhiệm vụ là nhận diện \textbf{khuôn mẫu} (stereotype) và \textbf{ngôn từ thù ghét} (hate speech) nhắm vào cộng đồng LGBTQIA+. Hướng dẫn gán nhãn (annotation guideline) của task nhấn mạnh rằng bình luận cần được diễn giải \emph{cùng} tiêu đề và mô tả, vì trong nhiều trường hợp nhãn chỉ xác định được khi có ngữ cảnh. Ngoài ra, tập huấn luyện (training set) và tập kiểm tra (test set) được lấy từ các video khác nhau.
+
+\section{Lý do chọn đề tài}
+
+Đề tài được lựa chọn vì bốn lý do. Thứ nhất, về \textbf{ý nghĩa xã hội}, phát hiện ngôn từ thù ghét là một bài toán xử lý ngôn ngữ tự nhiên có tác động thực tế rõ ràng, đặc biệt đối với các nhóm dễ bị tổn thương.
+
+Thứ hai, về \textbf{thách thức học thuật}, khác với bài toán phân loại cảm xúc, bài toán này có lớp \emph{thù ghét ngầm}: lời kỳ thị được diễn đạt bằng mỉa mai, ẩn ý, trích dẫn hoặc thậm chí bằng lời lẽ ``tử tế''. Đây là loại hiện tượng mà các mô hình dựa trên từ vựng bề mặt thường không nhận diện được.
+
+Thứ ba, task cung cấp một \textbf{môi trường đánh giá khách quan}, gồm dữ liệu đã gán nhãn, thước đo chính thức, các hệ thống cơ sở (baseline) của ban tổ chức và một vòng đánh giá trên tập test ẩn qua nền tảng Codabench, nhờ đó kết quả của đồ án có thể so sánh với các đội tham gia khác.
+
+Thứ tư, đề tài \textbf{phù hợp với nội dung học phần}, bao quát đầy đủ chuỗi kiến thức của môn học: phân tích ngữ liệu, biểu diễn văn bản (TF-IDF), mô hình ngôn ngữ tiền huấn luyện (RoBERTa, DeBERTa), mô hình ngôn ngữ lớn (Qwen) và đánh giá hệ thống.
+
+\section{Mục tiêu}
+
+\subsection{Mục tiêu tổng quát}
+Xây dựng một hệ thống phân loại bình luận tiếng Anh cho Subtask A và Subtask B của StereoQueerEval, đạt điểm macro-F1 ổn định trên các video chưa xuất hiện trong dữ liệu huấn luyện, được lựa chọn bằng một quy trình đánh giá chặt chẽ và có khả năng tái lập để nộp kết quả lên Codabench.
+
+\subsection{Mục tiêu cụ thể}\label{sec:muctieucuthe}
+\begin{enumerate}
+  \item \textbf{Hiểu dữ liệu:} thống kê, phân tích khám phá và phân tích thủ công 65 mẫu ngữ liệu nhằm nhận diện các hiện tượng gây khó.
+  \item \textbf{Thiết lập quy trình đánh giá đáng tin cậy:} chia dữ liệu thành 5 fold theo video, kiểm tra tính hợp lệ của dự đoán ngoài fold (out-of-fold, OOF) và xác định trước quy tắc chấp nhận một cải tiến.
+  \item \textbf{So sánh có kiểm soát} các họ phương pháp: baseline cổ điển (TF-IDF), mô hình ngôn ngữ tiền huấn luyện (RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3), học đa nhiệm, các cách đưa ngữ cảnh video vào mô hình và mô hình ngôn ngữ lớn ở chế độ zero-shot/few-shot.
+  \item \textbf{Kết hợp mô hình} bằng ensemble và stacking để xây dựng hệ thống cuối cho từng subtask.
+  \item \textbf{Phân tích lỗi} để xác định các trường hợp mô hình dự đoán sai, đặc biệt ở lớp thù ghét ngầm.
+  \item \textbf{Diễn tập toàn quy trình} suy luận trên tập test trước khi có dữ liệu test chính thức, sau đó đóng băng hệ thống.
+\end{enumerate}
+
+\section{Phạm vi}
+Đồ án chỉ thực hiện trên dữ liệu \textbf{tiếng Anh} và hai subtask \textbf{A} và \textbf{B}. Về thời gian, ban tổ chức phát hành tập test và mở vòng đánh giá vào ngày 10/01/2027, kết thúc ngày 31/01/2027 (Subtask A và B dùng chung cửa sổ đánh giá). Hạn nộp báo cáo học phần (23/01/2027) nằm trong cửa sổ này, vì vậy báo cáo sử dụng điểm phát triển và điểm diễn tập; lịch đầy đủ được trình bày ở Bảng~\ref{tab:lich}, Phụ lục~\ref{app:dinhdang}. Subtask C (xác định đích công kích) cùng các ngôn ngữ tiếng Ý, tiếng Hà Lan và tiếng Ba Tư nằm ngoài phạm vi đồ án. Đồ án không xây dựng ứng dụng minh hoạ (demo); thay vào đó, mục~\ref{sec:e2e} trình bày chi tiết quá trình một bình luận được xử lý qua từng mô hình của hệ thống.
+
+\section{Đóng góp của đồ án}
+Các đóng góp chính của đồ án gồm:
+\begin{enumerate}
+  \item Thiết lập quy trình đánh giá 5 fold chia theo video, kèm bằng chứng định lượng cho thấy chia ngẫu nhiên làm điểm số cao giả tạo, và một bộ kiểm tra tính hợp lệ của dự đoán OOF.
+  \item So sánh có kiểm soát giữa TF-IDF, RoBERTa, Twitter-RoBERTa-hate, DeBERTa-v3, học đa nhiệm A/B, bốn cách đưa ngữ cảnh và Qwen2.5 ở chế độ zero-shot/few-shot.
+  \item Phát hiện và khắc phục lỗi huấn luyện DeBERTa-v3 cho ra giá trị NaN (nguyên nhân: checkpoint được lưu ở dạng fp16), qua đó DeBERTa-v3 trở thành mô hình đơn tốt nhất.
+  \item Lựa chọn hệ thống bằng cross-fitting ở tầng quyết định với quy tắc xác định trước; sử dụng stacking cho Subtask A và trung bình xác suất kèm hiệu chỉnh độ lệch (bias) cho Subtask B.
+  \item Phân tích thủ công 65 mẫu ngữ liệu và phân tích lỗi trên 30 mẫu, tập trung vào ranh giới giữa các lớp \code{no}, \code{yes\_implicit} và \code{yes\_explicit}.
+  \item Diễn tập đầy đủ quy trình suy luận trên tập test bằng GPU của Kaggle, qua đó phát hiện và khắc phục một lỗi lệch phân phối giữa giai đoạn học và giai đoạn áp dụng các tham số quyết định.
+\end{enumerate}
+
+\section{Cấu trúc báo cáo}
+Báo cáo được tổ chức theo trình tự: phát biểu bài toán, phân tích dữ liệu, xây dựng hệ thống, đánh giá và rút ra bài học (Hình~\ref{fig:cautruc}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm,
+  b/.style={hop,minimum height=1.25cm,text width=2.25cm,font=\footnotesize}]
+\node[b] (c2) {\textbf{Ch.~2}\\Phát biểu\\bài toán};
+\node[b,right=of c2] (c3) {\textbf{Ch.~3}\\Ngữ liệu\\(EDA, 65 mẫu)};
+\node[b,right=of c3] (c4) {\textbf{Ch.~4}\\Tiền xử lý};
+\node[b,right=of c4] (c5) {\textbf{Ch.~5}\\Phương pháp\\(+ ví dụ)};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,below=9mm of c5] (c6) {\textbf{Ch.~6}\\Thiết lập\\và độ đo};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c6] (c7) {\textbf{Ch.~7}\\Kết quả,\\diễn tập};
+\node[hopcam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c7] (c8) {\textbf{Ch.~8}\\Phân tích lỗi};
+\node[hopxam,minimum height=1.25cm,text width=2.25cm,font=\footnotesize,left=of c8] (c9) {\textbf{Ch.~9}\\Kết luận,\\bài học};
+\draw[mui] (c2)--(c3); \draw[mui] (c3)--(c4); \draw[mui] (c4)--(c5);
+\draw[mui] (c5)--(c6); \draw[mui] (c6)--(c7); \draw[mui] (c7)--(c8); \draw[mui] (c8)--(c9);
+\node[font=\scriptsize\color{xanh},above=1mm of c3.north east,anchor=south] {Phân tích và xây dựng};
+\node[font=\scriptsize\color{cam},below=1mm of c7.south east,anchor=north] {Đánh giá và rút kinh nghiệm};
+\end{tikzpicture}
+\caption{Cấu trúc trình bày của báo cáo.}
+\label{fig:cautruc}
+\end{figure}
+
+\section{Tiểu kết chương}
+StereoQueerEval yêu cầu nhận diện khuôn mẫu (Subtask A) và ba mức độ thù ghét (Subtask B) trong bình luận YouTube liên quan đến cộng đồng LGBTQIA+. Đồ án đặt mục tiêu xây dựng hệ thống tiếng Anh cho cả hai subtask, được lựa chọn bằng một quy trình đánh giá chặt chẽ (chia dữ liệu theo video, quy tắc lựa chọn xác định trước) và được diễn tập đầy đủ trước vòng test. Chương tiếp theo phát biểu bài toán một cách hình thức và phân tích các đặc điểm làm cho bài toán trở nên khó.
