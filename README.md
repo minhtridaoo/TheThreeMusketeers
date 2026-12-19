@@ -9,7 +9,7 @@ SemEval-2027 Task 8 **StereoQueerEval**, Subtask A (stereotype) + B (hate), ti�
 | [HANDOFF_CS221.md](HANDOFF_CS221.md) | Trạng thái hiện tại, việc còn lại — **đọc đầu tiên** |
 | [WORKLOG_CS221.md](WORKLOG_CS221.md) | Nhật ký từng phiên làm việc |
 | [PIPELINE_VI_TRI_HIEN_TAI.md](PIPELINE_VI_TRI_HIEN_TAI.md) | Sơ đồ pipeline và vị trí hiện tại |
-| [SemEval2027_Task8/ROADMAP.md](SemEval2027_Task8/ROADMAP.md) | Kế hoạch các giai đoạn P0–P8 |
+| [SemEval2027_Task8/ROADMAP.md](SemEval2027_Task8/ROADMAP.md) | Kế hoạch các giai đoạn P0–P8-> check lại lịch thi (Deadline 31/12/2026) |
 
 ## Cấu trúc
 
